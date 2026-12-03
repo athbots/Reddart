@@ -134,7 +134,31 @@ impl ExportJob {
         let ab_str = format!("{}k", preset.audio_bitrate_kbps);
 
         let encoder = select_encoder_for_profile(&preset.video_codec, preset.bit_depth);
-        let pix_fmt = if preset.bit_depth == 10 {
+        let is_prores =
+            encoder.contains("prores") || preset.video_codec.eq_ignore_ascii_case("prores");
+        let is_dnxhr = encoder.contains("dnx")
+            || preset.video_codec.eq_ignore_ascii_case("dnxhr")
+            || preset.video_codec.eq_ignore_ascii_case("dnxhd");
+
+        let pix_fmt = if is_prores {
+            let prof = preset
+                .prores_profile()
+                .unwrap_or(crate::preset::ProResProfile::Hq);
+            match prof {
+                crate::preset::ProResProfile::FourFourFourFour
+                | crate::preset::ProResProfile::FourFourFourFourXq => "yuv444p10le",
+                _ => "yuv422p10le",
+            }
+        } else if is_dnxhr {
+            let prof = preset
+                .dnxhr_profile()
+                .unwrap_or(crate::preset::DnxhrProfile::Hq);
+            match prof {
+                crate::preset::DnxhrProfile::FourFourFour => "yuv444p10le",
+                crate::preset::DnxhrProfile::Hqx => "yuv422p10le",
+                _ => "yuv422p",
+            }
+        } else if preset.bit_depth == 10 {
             if encoder.contains("nvenc") || encoder.contains("qsv") || encoder.contains("amf") {
                 "p010le"
             } else {
@@ -167,25 +191,96 @@ impl ExportJob {
             cmd.args(["-allow_sw", "1"]);
         }
 
-        cmd.args([
-            "-pix_fmt",
-            pix_fmt,
-            "-b:v",
-            &b_str,
-            "-c:a",
-            "aac",
-            "-b:a",
-            &ab_str,
-            "-movflags",
-            "+faststart",
-        ]);
+        if is_prores {
+            let prof = preset
+                .prores_profile()
+                .unwrap_or(crate::preset::ProResProfile::Hq);
+            let prof_str = prof.profile_number().to_string();
+            cmd.args(["-profile:v", &prof_str, "-vendor", "apl0"]);
+        } else if is_dnxhr {
+            let prof = preset
+                .dnxhr_profile()
+                .unwrap_or(crate::preset::DnxhrProfile::Hq);
+            cmd.args(["-profile:v", prof.profile_name()]);
+        }
 
-        if preset.bit_depth == 10 {
+        cmd.args(["-pix_fmt", pix_fmt]);
+
+        if !preset.is_intermediate_mastering() {
+            cmd.args(["-b:v", &b_str]);
+        }
+
+        // Color metadata & HDR signaling
+        if let Some(ref cs) = preset.color_space {
+            match cs.as_str() {
+                "bt2020_pq" | "hdr10" => {
+                    cmd.args([
+                        "-color_primaries",
+                        "bt2020",
+                        "-color_trc",
+                        "smpte2084",
+                        "-colorspace",
+                        "bt2020nc",
+                    ]);
+                }
+                "bt2020_hlg" | "hlg" => {
+                    cmd.args([
+                        "-color_primaries",
+                        "bt2020",
+                        "-color_trc",
+                        "arib-std-b67",
+                        "-colorspace",
+                        "bt2020nc",
+                    ]);
+                }
+                "dci_p3" | "p3" => {
+                    cmd.args([
+                        "-color_primaries",
+                        "smpte432",
+                        "-color_trc",
+                        "bt709",
+                        "-colorspace",
+                        "bt709",
+                    ]);
+                }
+                "bt709" => {
+                    cmd.args([
+                        "-color_primaries",
+                        "bt709",
+                        "-color_trc",
+                        "bt709",
+                        "-colorspace",
+                        "bt709",
+                    ]);
+                }
+                _ => {}
+            }
+        }
+
+        if !is_prores && !is_dnxhr && preset.bit_depth == 10 {
             if encoder.contains("hevc") || encoder.contains("x265") {
                 cmd.args(["-profile:v", "main10"]);
             } else if encoder.contains("av1") || encoder.contains("svtav1") {
                 cmd.args(["-profile:v", "main"]);
             }
+        }
+
+        let is_pcm_audio = preset.audio_codec.starts_with("pcm_");
+        if is_pcm_audio {
+            cmd.args(["-c:a", &preset.audio_codec]);
+        } else {
+            cmd.args(["-c:a", &preset.audio_codec, "-b:a", &ab_str]);
+        }
+
+        let is_mxf = output_path
+            .to_str()
+            .map(|s| s.ends_with(".mxf"))
+            .unwrap_or(false);
+
+        if is_mxf {
+            cmd.args(["-f", "mxf"]);
+        } else {
+            cmd.args(["-movflags", "+faststart"]);
         }
 
         cmd.arg(output_path.to_str().unwrap_or("output.mp4"));
@@ -271,6 +366,13 @@ impl ExportJob {
         let mut has_audio = false;
         let mut width = None;
         let mut height = None;
+        let mut video_codec = None;
+        let mut audio_codec = None;
+        let mut pix_fmt = None;
+        let mut profile = None;
+        let mut bit_depth = None;
+        let mut audio_channels = None;
+        let mut audio_sample_rate = None;
 
         if let Some(streams) = parsed.get("streams").and_then(|s| s.as_array()) {
             for stream in streams {
@@ -289,8 +391,64 @@ impl ExportJob {
                                 .and_then(|h| h.as_u64())
                                 .map(|h| h as u32);
                         }
+                        if video_codec.is_none() {
+                            video_codec = stream
+                                .get("codec_name")
+                                .and_then(|c| c.as_str())
+                                .map(|s| s.to_string());
+                        }
+                        if pix_fmt.is_none() {
+                            pix_fmt = stream
+                                .get("pix_fmt")
+                                .and_then(|p| p.as_str())
+                                .map(|s| s.to_string());
+                        }
+                        if profile.is_none() {
+                            profile = stream
+                                .get("profile")
+                                .and_then(|p| p.as_str())
+                                .map(|s| s.to_string());
+                        }
+                        if bit_depth.is_none() {
+                            bit_depth = stream
+                                .get("bits_per_raw_sample")
+                                .and_then(|b| b.as_str())
+                                .and_then(|s| s.parse::<u32>().ok())
+                                .or_else(|| {
+                                    pix_fmt.as_ref().map(|pf| {
+                                        if pf.contains("12le") || pf.contains("12be") {
+                                            12
+                                        } else if pf.contains("10le")
+                                            || pf.contains("10be")
+                                            || pf.contains("p010")
+                                        {
+                                            10
+                                        } else {
+                                            8
+                                        }
+                                    })
+                                });
+                        }
                     } else if codec_type == "audio" {
                         has_audio = true;
+                        if audio_codec.is_none() {
+                            audio_codec = stream
+                                .get("codec_name")
+                                .and_then(|c| c.as_str())
+                                .map(|s| s.to_string());
+                        }
+                        if audio_channels.is_none() {
+                            audio_channels = stream
+                                .get("channels")
+                                .and_then(|c| c.as_u64())
+                                .map(|c| c as u32);
+                        }
+                        if audio_sample_rate.is_none() {
+                            audio_sample_rate = stream
+                                .get("sample_rate")
+                                .and_then(|r| r.as_str())
+                                .and_then(|s| s.parse::<u32>().ok());
+                        }
                     }
                 }
             }
@@ -308,6 +466,13 @@ impl ExportJob {
             width,
             height,
             duration_seconds,
+            video_codec,
+            audio_codec,
+            pix_fmt,
+            profile,
+            bit_depth,
+            audio_channels,
+            audio_sample_rate,
         })
     }
 }
@@ -834,17 +999,38 @@ pub fn select_encoder(video_codec: &str) -> &'static str {
         report.selected_hevc
     } else if video_codec.eq_ignore_ascii_case("av1") {
         report.selected_av1
-    } else if video_codec.eq_ignore_ascii_case("prores") {
+    } else if video_codec.eq_ignore_ascii_case("prores")
+        || video_codec.eq_ignore_ascii_case("prores_ks")
+    {
         "prores_ks"
+    } else if video_codec.eq_ignore_ascii_case("dnxhr") || video_codec.eq_ignore_ascii_case("dnxhd")
+    {
+        "dnxhd"
     } else {
         report.selected_h264
     }
 }
 
-/// Query encoder optimized for requested color bit depth (e.g. 10-bit HDR vs 8-bit SDR).
+/// Query encoder optimized for requested color bit depth (e.g. 10-bit HDR / 12-bit mastering vs 8-bit SDR).
 pub fn select_encoder_for_profile(video_codec: &str, bit_depth: u32) -> &'static str {
     let base = select_encoder(video_codec);
-    if bit_depth > 8 && !supports_10bit(base) {
+    if bit_depth >= 12 && !supports_12bit(base) {
+        if video_codec.eq_ignore_ascii_case("prores")
+            || video_codec.eq_ignore_ascii_case("prores_ks")
+        {
+            "prores_ks"
+        } else if video_codec.eq_ignore_ascii_case("dnxhr")
+            || video_codec.eq_ignore_ascii_case("dnxhd")
+        {
+            "dnxhd"
+        } else if video_codec.eq_ignore_ascii_case("hevc")
+            || video_codec.eq_ignore_ascii_case("h265")
+        {
+            "libx265"
+        } else {
+            "libsvtav1"
+        }
+    } else if bit_depth > 8 && !supports_10bit(base) {
         if video_codec.eq_ignore_ascii_case("hevc") || video_codec.eq_ignore_ascii_case("h265") {
             "libx265"
         } else if video_codec.eq_ignore_ascii_case("av1") {
@@ -874,6 +1060,16 @@ pub fn supports_10bit(encoder: &str) -> bool {
             | "libaom-av1"
             | "prores"
             | "prores_ks"
+            | "dnxhd"
+            | "dnxhr"
+    )
+}
+
+/// Returns whether the specified video encoder natively supports 12-bit mastering color pipelines.
+pub fn supports_12bit(encoder: &str) -> bool {
+    matches!(
+        encoder,
+        "prores" | "prores_ks" | "dnxhd" | "dnxhr" | "libx265" | "libsvtav1" | "libaom-av1"
     )
 }
 
@@ -1037,7 +1233,33 @@ pub fn render_project_to_file(
     let ab_str = format!("{}k", req.preset.audio_bitrate_kbps);
     let fps_str = format!("{:.3}", req.preset.fps);
 
-    let pix_fmt = if req.preset.bit_depth == 10 {
+    let is_prores =
+        encoder.contains("prores") || req.preset.video_codec.eq_ignore_ascii_case("prores");
+    let is_dnxhr = encoder.contains("dnx")
+        || req.preset.video_codec.eq_ignore_ascii_case("dnxhr")
+        || req.preset.video_codec.eq_ignore_ascii_case("dnxhd");
+
+    let pix_fmt = if is_prores {
+        let prof = req
+            .preset
+            .prores_profile()
+            .unwrap_or(crate::preset::ProResProfile::Hq);
+        match prof {
+            crate::preset::ProResProfile::FourFourFourFour
+            | crate::preset::ProResProfile::FourFourFourFourXq => "yuv444p10le",
+            _ => "yuv422p10le",
+        }
+    } else if is_dnxhr {
+        let prof = req
+            .preset
+            .dnxhr_profile()
+            .unwrap_or(crate::preset::DnxhrProfile::Hq);
+        match prof {
+            crate::preset::DnxhrProfile::FourFourFour => "yuv444p10le",
+            crate::preset::DnxhrProfile::Hqx => "yuv422p10le",
+            _ => "yuv422p",
+        }
+    } else if req.preset.bit_depth == 10 {
         if encoder.contains("nvenc") || encoder.contains("qsv") || encoder.contains("amf") {
             "p010le"
         } else {
@@ -1046,6 +1268,14 @@ pub fn render_project_to_file(
     } else {
         "yuv420p"
     };
+
+    let audio_channels = req
+        .preset
+        .audio_layout
+        .as_ref()
+        .map(|l| l.channels())
+        .unwrap_or(2);
+    let audio_channels_str = audio_channels.to_string();
 
     let ffmpeg_bin = find_ffmpeg_executable().unwrap_or_else(|| PathBuf::from("ffmpeg"));
     let mut cmd = std::process::Command::new(ffmpeg_bin);
@@ -1065,7 +1295,7 @@ pub fn render_project_to_file(
         "-ar",
         "48000",
         "-ac",
-        "2",
+        &audio_channels_str,
         "-i",
         temp_audio_path.to_str().unwrap_or(""),
         "-c:v",
@@ -1074,6 +1304,21 @@ pub fn render_project_to_file(
 
     if encoder.contains("videotoolbox") {
         cmd.args(["-allow_sw", "1"]);
+    }
+
+    if is_prores {
+        let prof = req
+            .preset
+            .prores_profile()
+            .unwrap_or(crate::preset::ProResProfile::Hq);
+        let prof_str = prof.profile_number().to_string();
+        cmd.args(["-profile:v", &prof_str, "-vendor", "apl0"]);
+    } else if is_dnxhr {
+        let prof = req
+            .preset
+            .dnxhr_profile()
+            .unwrap_or(crate::preset::DnxhrProfile::Hq);
+        cmd.args(["-profile:v", prof.profile_name()]);
     }
 
     cmd.args(["-pix_fmt", pix_fmt]);
@@ -1101,6 +1346,16 @@ pub fn render_project_to_file(
                     "bt2020nc",
                 ]);
             }
+            "dci_p3" | "p3" => {
+                cmd.args([
+                    "-color_primaries",
+                    "smpte432",
+                    "-color_trc",
+                    "bt709",
+                    "-colorspace",
+                    "bt709",
+                ]);
+            }
             "bt709" => {
                 cmd.args([
                     "-color_primaries",
@@ -1125,7 +1380,7 @@ pub fn render_project_to_file(
     }
 
     // Profile signaling
-    if req.preset.bit_depth == 10 {
+    if !is_prores && !is_dnxhr && req.preset.bit_depth == 10 {
         if encoder.contains("hevc") || encoder.contains("x265") {
             cmd.args(["-profile:v", "main10"]);
         } else if encoder.contains("av1") || encoder.contains("svtav1") {
@@ -1134,53 +1389,73 @@ pub fn render_project_to_file(
     }
 
     // Rate control configuration
-    match req.preset.rate_control {
-        Some(RateControlMode::Crf(crf)) => {
-            if encoder.starts_with("lib") {
-                cmd.args(["-crf", &crf.to_string()]);
-            } else if encoder.contains("nvenc") {
-                cmd.args(["-rc", "vbr", "-cq", &crf.to_string(), "-b:v", "0"]);
-            } else if encoder.contains("qsv") {
-                cmd.args(["-global_quality", &crf.to_string()]);
-            } else if encoder.contains("amf") {
-                cmd.args([
-                    "-rc",
-                    "cqp",
-                    "-qp_i",
-                    &crf.to_string(),
-                    "-qp_p",
-                    &crf.to_string(),
-                ]);
-            } else if encoder.contains("videotoolbox") {
-                let q_val = (100u32.saturating_sub(crf * 2)).clamp(10, 95);
-                cmd.args(["-q:v", &q_val.to_string()]);
-            } else {
-                cmd.args(["-b:v", &b_str]);
+    if !req.preset.is_intermediate_mastering() {
+        match req.preset.rate_control {
+            Some(RateControlMode::Crf(crf)) => {
+                if encoder.starts_with("lib") {
+                    cmd.args(["-crf", &crf.to_string()]);
+                } else if encoder.contains("nvenc") {
+                    cmd.args(["-rc", "vbr", "-cq", &crf.to_string(), "-b:v", "0"]);
+                } else if encoder.contains("qsv") {
+                    cmd.args(["-global_quality", &crf.to_string()]);
+                } else if encoder.contains("amf") {
+                    cmd.args([
+                        "-rc",
+                        "cqp",
+                        "-qp_i",
+                        &crf.to_string(),
+                        "-qp_p",
+                        &crf.to_string(),
+                    ]);
+                } else if encoder.contains("videotoolbox") {
+                    let q_val = (100u32.saturating_sub(crf * 2)).clamp(10, 95);
+                    cmd.args(["-q:v", &q_val.to_string()]);
+                } else {
+                    cmd.args(["-b:v", &b_str]);
+                }
             }
-        }
-        Some(RateControlMode::Cbr) => {
-            let buf_str = format!("{}k", req.preset.video_bitrate_kbps * 2);
-            cmd.args([
-                "-b:v", &b_str, "-minrate", &b_str, "-maxrate", &b_str, "-bufsize", &buf_str,
-            ]);
-        }
-        Some(RateControlMode::Cvbr {
-            max_bitrate_kbps,
-            bufsize_kbps,
-        }) => {
-            let max_str = format!("{}k", max_bitrate_kbps);
-            let buf_str = format!("{}k", bufsize_kbps);
-            cmd.args(["-b:v", &b_str, "-maxrate", &max_str, "-bufsize", &buf_str]);
-        }
-        Some(RateControlMode::Vbr) | None => {
-            let max_str = format!("{}k", (req.preset.video_bitrate_kbps as f64 * 1.5) as u32);
-            let buf_str = format!("{}k", req.preset.video_bitrate_kbps * 2);
-            cmd.args(["-b:v", &b_str, "-maxrate", &max_str, "-bufsize", &buf_str]);
+            Some(RateControlMode::Cbr) => {
+                let buf_str = format!("{}k", req.preset.video_bitrate_kbps * 2);
+                cmd.args([
+                    "-b:v", &b_str, "-minrate", &b_str, "-maxrate", &b_str, "-bufsize", &buf_str,
+                ]);
+            }
+            Some(RateControlMode::Cvbr {
+                max_bitrate_kbps,
+                bufsize_kbps,
+            }) => {
+                let max_str = format!("{}k", max_bitrate_kbps);
+                let buf_str = format!("{}k", bufsize_kbps);
+                cmd.args(["-b:v", &b_str, "-maxrate", &max_str, "-bufsize", &buf_str]);
+            }
+            Some(RateControlMode::Vbr) | None => {
+                let max_str = format!("{}k", (req.preset.video_bitrate_kbps as f64 * 1.5) as u32);
+                let buf_str = format!("{}k", req.preset.video_bitrate_kbps * 2);
+                cmd.args(["-b:v", &b_str, "-maxrate", &max_str, "-bufsize", &buf_str]);
+            }
         }
     }
 
-    cmd.args(["-c:a", "aac", "-b:a", &ab_str, "-movflags", "+faststart"])
-        .arg(req.output_path)
+    let is_pcm_audio = req.preset.audio_codec.starts_with("pcm_");
+    if is_pcm_audio {
+        cmd.args(["-c:a", &req.preset.audio_codec]);
+    } else {
+        cmd.args(["-c:a", &req.preset.audio_codec, "-b:a", &ab_str]);
+    }
+
+    let is_mxf = req
+        .output_path
+        .to_str()
+        .map(|s| s.ends_with(".mxf"))
+        .unwrap_or(false);
+
+    if is_mxf {
+        cmd.args(["-f", "mxf"]);
+    } else {
+        cmd.args(["-movflags", "+faststart"]);
+    }
+
+    cmd.arg(req.output_path)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped());
@@ -1810,13 +2085,27 @@ pub fn start_export_project(
 }
 
 /// Structural metadata extracted from ffprobe on exported media.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MediaProbeResult {
     pub has_video: bool,
     pub has_audio: bool,
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub duration_seconds: Option<f64>,
+    #[serde(default)]
+    pub video_codec: Option<String>,
+    #[serde(default)]
+    pub audio_codec: Option<String>,
+    #[serde(default)]
+    pub pix_fmt: Option<String>,
+    #[serde(default)]
+    pub profile: Option<String>,
+    #[serde(default)]
+    pub bit_depth: Option<u32>,
+    #[serde(default)]
+    pub audio_channels: Option<u32>,
+    #[serde(default)]
+    pub audio_sample_rate: Option<u32>,
 }
 
 #[cfg(test)]
