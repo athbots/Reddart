@@ -430,6 +430,8 @@ fn test_render_all_five_starter_templates() {
             color_space: None,
             rate_control: None,
             audio_layout: None,
+            intermediate_profile: None,
+            container_format: None,
         };
 
         let req = RenderRequest {
