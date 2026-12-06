@@ -3,7 +3,7 @@
 **Release Tag:** `v1.5.0`  
 **Distribution Archive:** `Reddart-v1.5.0-Windows-x86_64.zip`  
 **Binary Checksum (SHA-256):** `f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704`  
-**Archive Checksum (SHA-256):** `af1d2d9a9aa7adebe96f6c1f9ecde7a698066ab00bf28945ce35e0e26a8bcecb`  
+**Archive Checksum (SHA-256):** `daa0bd5c61940dc1fc3b2811ec4e22e68c9c83667045425039b12ce1ed6e63bc`  
 **MSRV:** Rust 1.85.0 (2024 Edition)  
 
 ---
@@ -33,7 +33,7 @@ Reddart v1.5.0 completes all Phase V architectural milestones and ships the indu
 ### Full Phase I–IV Creative Foundation Preserved
 - **Phase IV AI Creative Suite:** On-device Log-Mel VAD + SubRip/WebVTT Subtitles, $O(1)$ Guided Filter Neural Portrait Matting & Virtual Green Screen, Kalman/RTS Video Stabilization, and Princen-Bradley STFT Wiener Neural Audio Denoising.
 - **Phase I–III Core Engine:** Direct3D 12 / Vulkan DAG render compiler, 48 kHz WASAPI low-latency audio engine, Multi-GPU NVLink rendering, VST3/AU audio plugin hosting, AV1/HEVC hardware export, Optical Flow retiming, Nested Sequences, HDR/ACES color pipeline, and CRC32 WAL crash recovery.
-
+a
 ---
 
 ## 2. System Requirements & Hardware Compatibility

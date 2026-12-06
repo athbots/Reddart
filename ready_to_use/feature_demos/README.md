@@ -1,0 +1,21 @@
+# Reddart v1.5.0 Feature Showcase Video Library
+
+Every meaningful feature in Reddart v1.5.0 has an updated high-definition (1920x1080 H.264 + 48 kHz Stereo AAC) demonstration video in this directory, generated deterministically by `cargo run --release -p record-demo`.
+
+| # | Feature Demo Video | Size | Feature Summary | Source Modules |
+|---|---|---|---|---|
+| 01 | [01_MultiTrack_NLE_Timeline_And_Tools.mp4](01_MultiTrack_NLE_Timeline_And_Tools.mp4) | 0.51 MB | MULTI-TRACK NLE TIMELINE & SPLINE KEYFRAMES | `rd-core::timeline + track + command + keyframe` |
+| 02 | [02_GPU_Compositor_Masks_And_Color_ACES_LUT.mp4](02_GPU_Compositor_Masks_And_Color_ACES_LUT.mp4) | 0.66 MB | DIRECT3D 12 / VULKAN COMPOSITOR, MASKS & ACES 3D LUTS | `rd-render::compositor + rd-effects::{color,lut,mask}` |
+| 03 | [03_WASAPI_48kHz_Audio_EQ_And_VST3.mp4](03_WASAPI_48kHz_Audio_EQ_And_VST3.mp4) | 0.80 MB | 48 KHZ LOW-LATENCY WASAPI MIXER, 4-BAND EQ & VST3 HOST | `rd-audio::{engine,mixer,eq,spectrum,plugin}` |
+| 04 | [04_Offline_AI_Video_Director_And_BYOK.mp4](04_Offline_AI_Video_Director_And_BYOK.mp4) | 0.50 MB | 100% OFFLINE AI VIDEO DIRECTOR + OPTIONAL BYOK MODELS | `rd-agent::{provider,planner,executor} + rd-ml::analyzer` |
+| 05 | [05_Local_Whisper_STT_And_Transcript_Cutter.mp4](05_Local_Whisper_STT_And_Transcript_Cutter.mp4) | 0.48 MB | LOCAL WHISPER STT, TRANSCRIPT CUTTER & GPU SDF TITLES | `rd-ml::{whisper,models,captions} + rd-render::text` |
+| 06 | [06_Neural_Portrait_Matting_And_GreenScreen.mp4](06_Neural_Portrait_Matting_And_GreenScreen.mp4) | 0.63 MB | NEURAL PORTRAIT MATTING & VIRTUAL GREEN SCREEN | `rd-ml::segmentation + rd-effects + compositor` |
+| 07 | [07_AI_Video_Stabilization_Kalman_Deshake.mp4](07_AI_Video_Stabilization_Kalman_Deshake.mp4) | 0.81 MB | AI VIDEO STABILIZATION & KALMAN RTS SMOOTHING | `rd-ml::stabilize + rd-effects::video_stabilizer` |
+| 08 | [08_Neural_Audio_Denoise_Wiener_Dehum.mp4](08_Neural_Audio_Denoise_Wiener_Dehum.mp4) | 0.91 MB | NEURAL AUDIO DENOISING, WIENER STFT & MAINS DE-HUMMING | `rd-ml::denoise + NeuralAudioDenoiserPlugin` |
+| 09 | [09_AI_Generative_Inpaint_And_Auto_Reframe.mp4](09_AI_Generative_Inpaint_And_Auto_Reframe.mp4) | 0.75 MB | GENERATIVE VIDEO INPAINTING & SMART 9:16 AUTO REFRAME | `rd-ml::{inpainting,reframe,saliency}` |
+| 10 | [10_Optical_Flow_Retiming_And_Nested_Sequences.mp4](10_Optical_Flow_Retiming_And_Nested_Sequences.mp4) | 0.74 MB | OPTICAL FLOW SLOW-MO RETIMING & NESTED SEQUENCES | `rd-render::{optical_flow,interpolate,graph} + CompoundClip` |
+| 11 | [11_Wasm_Sandboxed_Plugin_Effects.mp4](11_Wasm_Sandboxed_Plugin_Effects.mp4) | 0.78 MB | SANDBOXED WEBASSEMBLY (WASM / WASI) EFFECT PLUGINS | `rd-effects::wasm + CompositorLayer::wasm_effect` |
+| 12 | [12_3D_Ambisonics_And_Binaural_HRTF_Audio.mp4](12_3D_Ambisonics_And_Binaural_HRTF_Audio.mp4) | 0.70 MB | 3D AMBISONICS SPATIAL AUDIO & BINAURAL HRTF ENGINE | `rd-audio::ambisonics + rd-audio::spatial` |
+| 13 | [13_ProRes_DNxHR_AV1_HDR10_Mastering.mp4](13_ProRes_DNxHR_AV1_HDR10_Mastering.mp4) | 0.46 MB | APPLE PRORES, AVID DNXHR, AV1 & HDR10 MASTERING PIPELINE | `rd-export::{intermediate,preset,pipeline}` |
+| 14 | [14_CRDT_Realtime_P2P_Collaboration_LiveSync.mp4](14_CRDT_Realtime_P2P_Collaboration_LiveSync.mp4) | 0.49 MB | REAL-TIME CRDT COLLABORATIVE TIMELINE & P2P LIVE SYNC | `rd-core::crdt + rd-collab::{signaling,transport,session}` |
+| 15 | [15_WAL_Crash_Recovery_And_Headless_CLI.mp4](15_WAL_Crash_Recovery_And_Headless_CLI.mp4) | 0.41 MB | CRC32 WAL CRASH RECOVERY & HEADLESS CLI AUTOMATION | `rd-core::journal + platforms/windows/src/main.rs` |
