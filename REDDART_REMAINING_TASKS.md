@@ -39,7 +39,7 @@
 | **26** | 3D Ambisonics Spatial Audio Engine & Binaural HRTF Monitoring | ✅ **MERGED** | `feat/3d-ambisonics-hrtf-audio` | [#65](https://github.com/athbots/Reddart/pull/65) | `a60b543` | `44300484681` | 10/10 Pass |
 | **27** | Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs | ✅ **MERGED** | `feat/native-prores-dnxhr-intermediate-mastering` | [#67](https://github.com/athbots/Reddart/pull/67) | `439e6e2` | `47066694229` | 10/10 Pass |
 | **—** | 100% Offline & BYOK Hybrid AI Video Director + Studio Integration | ✅ **MERGED** | `feat/offline-ai-video-editor-engine` | [#69](https://github.com/athbots/Reddart/pull/69) | `2c73eb2` | `47635110610` | 10/10 Pass |
-| **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ⚪ **PLANNED** | `feat/real-time-crdt-collaborative-timeline` | Pending | TBD | TBD | Pending |
+| **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ✅ **MERGED** | `feat/real-time-crdt-collaborative-timeline` | [#71](https://github.com/athbots/Reddart/pull/71) | `edbc9e1` | `47678591951` | 10/10 Pass |
 | **29** | Reconcile Checksums & Publish Release v1.5.0 | ⚪ **PLANNED** | `release/v1.5.0` | Pending | TBD | TBD | Pending |
 
 ---
@@ -314,6 +314,17 @@
 - **Status:** ✅ **MERGED** (PR [#69](https://github.com/athbots/Reddart/pull/69), Commit `2c73eb2`).
 - **CI Run:** `47635110610` / `47635106637` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
 
+### Item 28: Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync
+- **Scope:** Decentralized real-time multi-editor timeline synchronization featuring Hybrid Logical Clock (`HlcTimestamp` / `LogicalClock`) total ordering, arbitrary-precision base-62 `FractionalIndex` track ordering, field-level `LwwRegister<T>` & resurrection-safe tombstones across `CrdtTrackState`/`CrdtClipState`/`CrdtMarkerState`, lossless `Command::Compound` & Undo/Redo timeline replication (`sync_from_project` / `apply_to_project`), append-only `.reddart-crdt` CRC32-checksummed WAL delta log (`b"RDCRDT01"`) with torn-write tail repair, serverless WebRTC SDP/ICE invite URI exchange (`reddart-p2p://offer/...` & `reddart-p2p://answer/...`), deterministic split-brain `LoopbackMeshBus` & live localhost/LAN `TcpP2pTransport` sockets, `CollabSession` anti-entropy `VersionVector` reconciliation, live `LIVE SYNC` Studio panel, and real-time remote peer playhead cursors on the timeline ruler.
+- **Engine Components:**
+  - `rd-core::crdt`: `PeerId`, `HlcTimestamp`, `LogicalClock`, `FractionalIndex`, `LwwRegister`, `VersionVector`, `CrdtTimeline`, `CrdtOp`, `CrdtEnvelope`, `CrdtDeltaLog`.
+  - `rd-collab`: `RtcSessionDescription`, `IceCandidate`, `PeerTransport`, `LoopbackMeshBus`, `TcpP2pTransport`, `CollabSession`, `PeerPresence`, `WireMessage`, `SessionState`.
+  - `platforms/windows`: `collab_panel.rs` (`CollabStudioState`, `render_collab_panel`), `app.rs` (`WorkspaceMode::Collab`, live command sync & remote peer timeline cursors).
+- **Verification Suite:** `crates/rd-core/tests/crdt_timeline_sync_test.rs` & `crates/rd-core` unit/integration tests (107/107 pass) + `crates/rd-collab/tests/p2p_sync_and_webrtc_test.rs` (3/3 pass) + `reddart-windows` (11/11 pass).
+- **Architecture Documentation:** `docs/REALTIME_CRDT_COLLABORATIVE_TIMELINE.md`.
+- **Status:** ✅ **MERGED** (PR [#71](https://github.com/athbots/Reddart/pull/71), Commit `edbc9e1`).
+- **CI Run:** `47678591951` / `47678596163` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
+
 ---
 
 ## 🚀 Phase III Milestone Status (All Implemented & Merged)
@@ -358,7 +369,7 @@ Following Release v1.4.0, Reddart progresses into Phase V, establishing an exten
    - Real spherical harmonics $Y_\ell^m(\theta, \phi)$ up to 3rd order (16 channels) in ACN order with verified N3D orthonormality, SN3D/AmbiX and FuMa normalization converters, Woodworth-Schlosser binaural HRTF delay ring and head-shadowing filter, 3D Euler soundfield rotator, mode-matching 7.1.4 immersive bed decoder with constant-power height elevation splitting, and YouTube 360 / Cinema 7.1.4 export pipeline presets.
 3. **Milestone 27: Native Apple ProRes & Avid DNxHR Professional Intermediate Mastering Codec Pipeline (COMPLETE - PR #67):**
    - Full 8-bit, 10-bit, and 12-bit 4:2:2 / 4:4:4 mastering color fidelity, planar YUV-to-RGB color transforms, uncompressed 24-bit PCM audio, and QuickTime `.mov` / OP-1a `.mxf` mastering export.
-4. **Milestone 28: Real-Time Collaborative Timeline Engine via CRDTs & P2P Synchronization (PLANNED):**
-   - Operation-based Conflict-free Replicated Data Type (CRDT) timeline state modeling, fractional indexing, append-only WAL delta serialization (`.reddart-crdt`), and serverless WebRTC P2P sync.
+4. **Milestone 28: Real-Time Collaborative Timeline Engine via CRDTs & P2P Synchronization (COMPLETE - PR #71):**
+   - Operation-based Conflict-free Replicated Data Type (CRDT) timeline state modeling, fractional indexing, append-only WAL delta serialization (`.reddart-crdt`), serverless WebRTC/P2P sync, and Studio `LIVE SYNC` integration.
 5. **Milestone 29: Reconcile Checksums & Publish Production Release v1.5.0 (PLANNED):**
    - Distribution packaging, dual-pass clean build determinism, checksum reconciliation, and official GitHub release v1.5.0 publishing.
