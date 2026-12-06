@@ -1,0 +1,23 @@
+[package]
+name = "rd-agent"
+description = "Reddart AI Video Director & Autonomous Editing Agent (100% Offline + Optional User API Key)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rd-core = { workspace = true }
+rd-ml = { workspace = true }
+rd-effects = { workspace = true }
+rd-audio = { workspace = true }
+rd-export = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+ureq = { workspace = true }
+

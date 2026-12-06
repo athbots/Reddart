@@ -32,6 +32,7 @@ pub enum WorkspaceMode {
     Color,
     Audio,
     Titles,
+    AiDirector,
     Export,
 }
 
@@ -194,6 +195,7 @@ pub struct EditorData {
     pub drag_gesture: TimelineDragGesture,
     pub gpu_preview_active: bool,
     pub gpu_multi_track_enabled: bool,
+    pub ai: crate::ai_panel::AiStudioState,
 }
 
 impl EditorData {
@@ -359,6 +361,7 @@ impl EditorData {
             drag_gesture: TimelineDragGesture::None,
             gpu_preview_active: false,
             gpu_multi_track_enabled: true,
+            ai: crate::ai_panel::AiStudioState::default(),
         }
     }
 
@@ -2577,6 +2580,16 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
             }
             if crate::ui::widgets::studio_workspace_tab(
                 ui,
+                ed.workspace_mode == WorkspaceMode::AiDirector,
+                "AI DIRECTOR",
+                crate::ui::icons::draw_nav_ai,
+            )
+            .clicked()
+            {
+                ed.workspace_mode = WorkspaceMode::AiDirector;
+            }
+            if crate::ui::widgets::studio_workspace_tab(
+                ui,
                 ed.workspace_mode == WorkspaceMode::Export || ed.show_export_modal,
                 "DELIVER",
                 crate::ui::icons::draw_nav_export,
@@ -3214,6 +3227,149 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                                         params.insert("contrast".into(), 0.1);
                                         clip.effects.push(rd_core::ClipEffect {
                                             effect_id: "brightness_contrast".into(),
+                                            parameters: params,
+                                            enabled: true,
+                                        });
+                                        trigger_update = true;
+                                    }
+                                });
+
+                                ui.horizontal_wrapped(|ui| {
+                                    if studio_btn(
+                                        ui,
+                                        "+ STABILIZER",
+                                        Some(egui::Color32::from_rgb(14, 165, 233)),
+                                        false,
+                                    )
+                                    .on_hover_text("Add Motion Stabilizer (Phase V)")
+                                    .clicked()
+                                    {
+                                        let mut params = std::collections::HashMap::new();
+                                        params.insert("comp_dx".into(), 0.0);
+                                        params.insert("comp_dy".into(), 0.0);
+                                        params.insert("comp_dtheta".into(), 0.0);
+                                        params.insert("comp_scale".into(), 1.0);
+                                        params.insert("zoom".into(), 1.08);
+                                        params.insert("border_mode".into(), 0.0);
+                                        params.insert("blur_radius".into(), 8.0);
+                                        clip.effects.push(rd_core::ClipEffect {
+                                            effect_id: "video_stabilizer".into(),
+                                            parameters: params,
+                                            enabled: true,
+                                        });
+                                        trigger_update = true;
+                                    }
+
+                                    if studio_btn(
+                                        ui,
+                                        "+ AUTO REFRAME",
+                                        Some(egui::Color32::from_rgb(168, 85, 247)),
+                                        false,
+                                    )
+                                    .on_hover_text("Add Smart 9:16 Auto Reframe")
+                                    .clicked()
+                                    {
+                                        let mut params = std::collections::HashMap::new();
+                                        params.insert("target_aspect".into(), 0.0);
+                                        params.insert("pan_x".into(), 0.0);
+                                        params.insert("pan_y".into(), 0.0);
+                                        params.insert("zoom".into(), 1.0);
+                                        params.insert("fill_mode".into(), 0.0);
+                                        params.insert("background_blur".into(), 10.0);
+                                        params.insert("background_dim".into(), 0.45);
+                                        clip.effects.push(rd_core::ClipEffect {
+                                            effect_id: "auto_reframe".into(),
+                                            parameters: params,
+                                            enabled: true,
+                                        });
+                                        trigger_update = true;
+                                    }
+
+                                    if studio_btn(
+                                        ui,
+                                        "+ GREEN SCREEN",
+                                        Some(egui::Color32::from_rgb(16, 185, 129)),
+                                        false,
+                                    )
+                                    .on_hover_text("Add Virtual Green Screen / Background Blur")
+                                    .clicked()
+                                    {
+                                        let mut params = std::collections::HashMap::new();
+                                        params.insert("threshold".into(), 0.45);
+                                        params.insert("feather".into(), 0.05);
+                                        params.insert("edge_choke".into(), 0.0);
+                                        params.insert("spill_mode".into(), 0.0);
+                                        params.insert("spill".into(), 0.6);
+                                        params.insert("bg_mode".into(), 0.0);
+                                        params.insert("blur_radius".into(), 10.0);
+                                        params.insert("light_wrap".into(), 0.15);
+                                        clip.effects.push(rd_core::ClipEffect {
+                                            effect_id: "virtual_green_screen".into(),
+                                            parameters: params,
+                                            enabled: true,
+                                        });
+                                        trigger_update = true;
+                                    }
+
+                                    if studio_btn(
+                                        ui,
+                                        "+ GEN INPAINT",
+                                        Some(egui::Color32::from_rgb(245, 158, 11)),
+                                        false,
+                                    )
+                                    .on_hover_text("Add Object Removal / Generative Inpaint Region")
+                                    .clicked()
+                                    {
+                                        let mut params = std::collections::HashMap::new();
+                                        params.insert("mode".into(), 0.0);
+                                        params.insert("hole_x".into(), 0.25);
+                                        params.insert("hole_y".into(), 0.25);
+                                        params.insert("hole_width".into(), 0.20);
+                                        params.insert("hole_height".into(), 0.20);
+                                        params.insert("feather".into(), 0.02);
+                                        params.insert("search_radius".into(), 32.0);
+                                        clip.effects.push(rd_core::ClipEffect {
+                                            effect_id: "generative_inpaint".into(),
+                                            parameters: params,
+                                            enabled: true,
+                                        });
+                                        trigger_update = true;
+                                    }
+
+                                    if studio_btn(
+                                        ui,
+                                        "+ WASM CRT",
+                                        Some(egui::Color32::from_rgb(236, 72, 153)),
+                                        false,
+                                    )
+                                    .on_hover_text("Add WASM CRT Scanlines Plugin Effect")
+                                    .clicked()
+                                    {
+                                        let mut params = std::collections::HashMap::new();
+                                        params.insert("intensity".into(), 0.45);
+                                        params.insert("density".into(), 2.0);
+                                        clip.effects.push(rd_core::ClipEffect {
+                                            effect_id: "crt_scanlines".into(),
+                                            parameters: params,
+                                            enabled: true,
+                                        });
+                                        trigger_update = true;
+                                    }
+
+                                    if studio_btn(
+                                        ui,
+                                        "+ CHROMATIC",
+                                        Some(egui::Color32::from_rgb(59, 130, 246)),
+                                        false,
+                                    )
+                                    .on_hover_text("Add WASM Chromatic Aberration Effect")
+                                    .clicked()
+                                    {
+                                        let mut params = std::collections::HashMap::new();
+                                        params.insert("shift".into(), 0.015);
+                                        params.insert("intensity".into(), 0.8);
+                                        clip.effects.push(rd_core::ClipEffect {
+                                            effect_id: "chromatic_aberration".into(),
                                             parameters: params,
                                             enabled: true,
                                         });
@@ -4127,6 +4283,23 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                         .clicked()
                     {
                         ed.show_export_modal = true;
+                    }
+                }
+                WorkspaceMode::AiDirector => {
+                    let mut ai_trigger_update = false;
+                    crate::ai_panel::render_ai_director_panel(
+                        ui,
+                        &mut ed.ai,
+                        &mut ed.project,
+                        &mut ed.history,
+                        &mut ed.journal,
+                        &mut ai_trigger_update,
+                        &mut ed.status_message,
+                    );
+                    if ai_trigger_update {
+                        ed.needs_monitor_update = true;
+                        ed.missing_media = ed.project.find_missing_media_items();
+                        ed.sync_audio_timeline();
                     }
                 }
             }
@@ -6177,7 +6350,18 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                     rd_export::ExportPreset::vertical_9_16_1080p(),
                     rd_export::ExportPreset::uhd_4k(),
                     rd_export::ExportPreset::instagram_square(),
+                    rd_export::ExportPreset::av1_1080p(),
+                    rd_export::ExportPreset::av1_4k(),
+                    rd_export::ExportPreset::hdr10_hevc_4k(),
+                    rd_export::ExportPreset::prores_422_hq(),
+                    rd_export::ExportPreset::prores_4444(),
+                    rd_export::ExportPreset::dnxhr_hqx(),
+                    rd_export::ExportPreset::youtube_spatial_audio_360(),
+                    rd_export::ExportPreset::cinema_immersive_714(),
                 ];
+                if ed.export_preset_idx >= presets.len() {
+                    ed.export_preset_idx = 0;
+                }
 
                 ui.label("Format Preset:");
                 let current_preset_name = presets[ed.export_preset_idx].name.clone();
@@ -6219,14 +6403,16 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                         )
                         .clicked()
                     {
+                        let ext = selected_preset.suggested_container_extension();
                         let default_name = format!(
-                            "{}_{}.mp4",
+                            "{}_{}.{}",
                             ed.project.name.replace(' ', "_"),
-                            selected_preset.width
+                            selected_preset.width,
+                            ext
                         );
                         if let Some(dest) = rfd::FileDialog::new()
                             .set_file_name(&default_name)
-                            .add_filter("MP4 Video", &["mp4"])
+                            .add_filter("Video Container", &[ext, "mp4", "mov", "mxf"])
                             .save_file()
                         {
                             ed.export_destination = Some(dest);

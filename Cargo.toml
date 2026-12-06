@@ -8,6 +8,7 @@ members = [
     "crates/rd-decode",
     "crates/rd-export",
     "crates/rd-ml",
+    "crates/rd-agent",
     "crates/rd-android",
     "crates/rd-apple",
     "platforms/windows",
@@ -54,6 +55,9 @@ cpal = "0.15"
 # Time
 instant = "0.1"
 
+# HTTP / TLS (Optional cloud LLM API keys & model weights downloader)
+ureq = { version = "2.12", features = ["json"] }
+
 # Internal crates
 rd-core = { path = "crates/rd-core" }
 rd-render = { path = "crates/rd-render" }
@@ -62,6 +66,7 @@ rd-audio = { path = "crates/rd-audio" }
 rd-decode = { path = "crates/rd-decode" }
 rd-export = { path = "crates/rd-export" }
 rd-ml = { path = "crates/rd-ml" }
+rd-agent = { path = "crates/rd-agent" }
 
 [profile.release]
 opt-level = 3

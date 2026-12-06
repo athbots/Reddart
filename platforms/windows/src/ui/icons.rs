@@ -832,3 +832,21 @@ pub fn draw_template(painter: &Painter, rect: Rect, color: Color32) {
         Stroke::new(1.0_f32, color),
     );
 }
+
+/// Draws a procedural 4-point AI Director Spark / Star icon.
+pub fn draw_nav_ai(painter: &Painter, rect: Rect, color: Color32) {
+    let c = rect.center();
+    let r = rect.width().min(rect.height()) * 0.38;
+    let inner = r * 0.30;
+    let pts = vec![
+        pos2(c.x, c.y - r),
+        pos2(c.x + inner, c.y - inner),
+        pos2(c.x + r, c.y),
+        pos2(c.x + inner, c.y + inner),
+        pos2(c.x, c.y + r),
+        pos2(c.x - inner, c.y + inner),
+        pos2(c.x - r, c.y),
+        pos2(c.x - inner, c.y - inner),
+    ];
+    painter.add(egui::Shape::convex_polygon(pts, color, Stroke::NONE));
+}

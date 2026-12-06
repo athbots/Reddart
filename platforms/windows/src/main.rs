@@ -4,6 +4,7 @@
 //! command-line interface for headless rendering, media probing, template inspection,
 //! and performance benchmarking.
 
+mod ai_panel;
 mod app;
 mod gpu;
 pub mod ui;
