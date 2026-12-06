@@ -13,6 +13,7 @@ pub mod captions;
 pub mod denoise;
 pub mod inpainting;
 pub mod models;
+pub mod neural_runtime;
 pub mod reframe;
 pub mod saliency;
 pub mod seam_carving;
@@ -43,6 +44,10 @@ pub use inpainting::{
     TemporalVideoInpainter,
 };
 pub use models::{LocalModelKind, LocalModelSpec, ModelManager, OfflineBackendStatus};
+pub use neural_runtime::{
+    CandleLocalLlmSession, CandleWhisperSession, EmbeddedPortraitMattingOnnx, GgufBpeTokenizer,
+    GgufModelInfo, ONNX_MATTING_PROXY_SIZE, OnnxSession,
+};
 pub use reframe::{AutoReframer, ReframeConfig, ReframeTracks, TargetAspect};
 pub use saliency::{SaliencyConfig, SaliencyDetector, SaliencyMap};
 pub use seam_carving::SeamCarver;

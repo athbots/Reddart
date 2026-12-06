@@ -1003,6 +1003,28 @@ impl WhisperEngine {
             ));
         }
 
+        // 2b. If an in-process Candle Whisper Safetensors model directory is installed on disk,
+        // run full neural encoder/decoder transcription without external CLI dependencies.
+        if let Some(dir) = crate::models::ModelManager::discover_candle_whisper_dirs()
+            .into_iter()
+            .next()
+            && let Ok(mut session) =
+                crate::neural_runtime::CandleWhisperSession::load_from_dir(&dir)
+            && let Ok(segs) =
+                session.transcribe_16k_mono(&mono_16k, self.config.language.as_deref())
+            && !segs.is_empty()
+        {
+            if self.config.max_words_per_segment > 0 {
+                let max_dur = (self.config.max_segment_duration_s * 1_000_000.0) as i64;
+                return Ok(crate::captions::wrap_segments(
+                    &segs,
+                    self.config.max_words_per_segment,
+                    max_dur,
+                ));
+            }
+            return Ok(segs);
+        }
+
         // 3. Extract 80-channel Log-Mel spectrogram features
         let _features = compute_log_mel_spectrogram(&mono_16k);
 
