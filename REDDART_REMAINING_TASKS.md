@@ -1,7 +1,7 @@
 # Reddart — Production Milestone Completion & Future Roadmap Ledger
 
 > [!IMPORTANT]
-> **Execution Status:** All 29 production launch, architectural, AI, and distributed real-time milestones across Phase I, Phase II, Phase III, Phase IV, and Phase V are **100% COMPLETE, TESTED, AND STAGED FOR OFFICIAL GITHUB RELEASE [v1.5.0](https://github.com/athbots/Reddart/releases/tag/v1.5.0)**.
+> **Execution Status:** All 29 production launch, architectural, AI, and distributed real-time milestones across Phase I, Phase II, Phase III, Phase IV, and Phase V are **100% COMPLETE, TESTED, MERGED INTO `master`, AND PUBLISHED AS OFFICIAL GITHUB RELEASE [v1.5.0](https://github.com/athbots/Reddart/releases/tag/v1.5.0)**.
 > All automated CI suites are green across Windows, Ubuntu, and macOS. Release assets have been verified bit-for-bit from the GitHub CDN.
 
 ---
@@ -40,7 +40,7 @@
 | **27** | Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs | ✅ **MERGED** | `feat/native-prores-dnxhr-intermediate-mastering` | [#67](https://github.com/athbots/Reddart/pull/67) | `439e6e2` | `47066694229` | 10/10 Pass |
 | **—** | 100% Offline & BYOK Hybrid AI Video Director + Studio Integration | ✅ **MERGED** | `feat/offline-ai-video-editor-engine` | [#69](https://github.com/athbots/Reddart/pull/69) | `2c73eb2` | `47635110610` | 10/10 Pass |
 | **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ✅ **MERGED** | `feat/real-time-crdt-collaborative-timeline` | [#71](https://github.com/athbots/Reddart/pull/71) | `edbc9e1` | `47678591951` | 10/10 Pass |
-| **29** | Reconcile Checksums & Publish Release v1.5.0 | 🔄 **IN PROGRESS** | `release/v1.5.0` | [#73](https://github.com/athbots/Reddart/pull/73) | `PENDING` | `PENDING` | 5/5 Pending |
+| **29** | Reconcile Checksums & Publish Release v1.5.0 | ✅ **PUBLISHED** | `release/v1.5.0` | [#73](https://github.com/athbots/Reddart/pull/73) | `d60bee2` | `47683209778` | 5/5 Pass |
 
 ---
 
@@ -331,8 +331,9 @@
 - **Authoritative Checksums:**
   - `Reddart.exe`: `f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704`
   - `Reddart-v1.5.0-Windows-x86_64.zip`: `af1d2d9a9aa7adebe96f6c1f9ecde7a698066ab00bf28945ce35e0e26a8bcecb`
+- **Post-Release Asset Verification:** `Reddart.exe` and `Reddart-v1.5.0-Windows-x86_64.zip` downloaded directly from GitHub release CDN; re-computed SHA-256 matched published hashes bit-for-bit.
 - **Verification Evidence:** `cargo test -p rd-export --test release_integrity_test` (3/3 pass), `scripts/package_windows.ps1 -VerifyReproducibility`, and `scripts/verify_release_integrity.ps1`.
-- **CI Run:** (Pending PR #73 validation).
+- **CI Run:** `47683209778` (5/5 matrix jobs passed across Windows, Ubuntu, and macOS).
 
 ---
 
@@ -380,5 +381,5 @@ Following Release v1.4.0, Reddart progresses into Phase V, establishing an exten
    - Full 8-bit, 10-bit, and 12-bit 4:2:2 / 4:4:4 mastering color fidelity, planar YUV-to-RGB color transforms, uncompressed 24-bit PCM audio, and QuickTime `.mov` / OP-1a `.mxf` mastering export.
 4. **Milestone 28: Real-Time Collaborative Timeline Engine via CRDTs & P2P Synchronization (COMPLETE - PR #71):**
    - Operation-based Conflict-free Replicated Data Type (CRDT) timeline state modeling, fractional indexing, append-only WAL delta serialization (`.reddart-crdt`), serverless WebRTC/P2P sync, and Studio `LIVE SYNC` integration.
-5. **Milestone 29: Reconcile Checksums & Publish Production Release v1.5.0 (ACTIVE - PR #73):**
-   - Distribution packaging, dual-pass clean build determinism, checksum reconciliation, and official GitHub release v1.5.0 publishing.
+5. **Milestone 29: Reconcile Checksums & Publish Production Release v1.5.0 (COMPLETE - PR #73):**
+   - Distribution packaging, dual-pass clean build determinism, checksum reconciliation, CDN download hash verification, and official GitHub release v1.5.0 publishing.
