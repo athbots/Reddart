@@ -38,6 +38,7 @@
 | **25** | Sandboxed WebAssembly (Wasm / WASI) Effect & Generator Plugin Engine | ✅ **MERGED** | `feat/wasm-wasi-effect-plugin-engine` | [#63](https://github.com/athbots/Reddart/pull/63) | `fc2cd72` | `44292625480` | 10/10 Pass |
 | **26** | 3D Ambisonics Spatial Audio Engine & Binaural HRTF Monitoring | ✅ **MERGED** | `feat/3d-ambisonics-hrtf-audio` | [#65](https://github.com/athbots/Reddart/pull/65) | `a60b543` | `44300484681` | 10/10 Pass |
 | **27** | Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs | ✅ **MERGED** | `feat/native-prores-dnxhr-intermediate-mastering` | [#67](https://github.com/athbots/Reddart/pull/67) | `439e6e2` | `47066694229` | 10/10 Pass |
+| **—** | 100% Offline & BYOK Hybrid AI Video Director + Studio Integration | ✅ **MERGED** | `feat/offline-ai-video-editor-engine` | [#69](https://github.com/athbots/Reddart/pull/69) | `2c73eb2` | `47635110610` | 10/10 Pass |
 | **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ⚪ **PLANNED** | `feat/real-time-crdt-collaborative-timeline` | Pending | TBD | TBD | Pending |
 | **29** | Reconcile Checksums & Publish Release v1.5.0 | ⚪ **PLANNED** | `release/v1.5.0` | Pending | TBD | TBD | Pending |
 
@@ -300,6 +301,18 @@
 - **Architecture Documentation:** `docs/PRORES_AND_DNXHR_MASTERING_PIPELINE.md`.
 - **Status:** ✅ **MERGED** (PR [#67](https://github.com/athbots/Reddart/pull/67), Commit `439e6e2`).
 - **CI Run:** `47066694229` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
+
+### 100% Offline & BYOK Hybrid AI Video Director + Studio Integration
+- **Scope:** Full autonomous AI video editing engine built to run 100% offline out of the box with zero mandatory cloud dependencies, plus optional local Ollama and user-provided API keys (Google Gemini, OpenAI / OpenAI-compatible, Anthropic Claude) with automatic offline fallback. Includes multimodal offline media intelligence (RMS silence detection, speech regions, scene cuts, beat/transient onsets, Shi-Tomasi/Lucas-Kanade/RANSAC camera shake scoring, color balance diagnostics, highlight ranking), local GGML Whisper + FFmpeg `whisper` filter decoding + VAD segmentation + `FillerWordDetector`, reversible WAL-journaled `SetClipEffects`/`SetClipVolume`/`SetProjectResolution` commands, simulation-verified right-to-left ripple cutting with single `Ctrl+Z` `Command::Compound` undo, and full `AI DIRECTOR` tab + Transcript Cutter + Phase III-V effects + ProRes/DNxHR/AV1/HDR10 export presets in `platforms/windows`.
+- **Engine Components:**
+  - `rd-core::command` / `rd-core::journal`: Reversible `SetClipEffects`, `SetClipVolume`, `SetProjectResolution`.
+  - `rd-ml::models` / `rd-ml::whisper` / `rd-ml::analyzer`: `ModelManager`, `LocalModelKind`, `OfflineBackendStatus`, `WhisperEngine::with_auto_discovered_model`, `FillerWordDetector`, `MediaAnalyzer`, `MediaAnalysisReport`.
+  - `rd-agent`: `AiProviderConfig`, `AiBackend`, `LlmClient`, `AiDirectorPlanner`, `AgentEditPlan`, `AgentAction`, `AgentExecutor`.
+  - `platforms/windows`: `ai_panel.rs` (`AiStudioState`, `render_ai_director_panel`), `app.rs` (`WorkspaceMode::AiDirector`, Edit Inspector Phase III-V effect buttons, Deliver ProRes/DNxHR/AV1/HDR10/Spatial presets).
+- **Verification Suite:** `crates/rd-agent/tests/ai_video_director_test.rs` (5/5 pass), `rd-core` (101/101 pass), `rd-ml` (98/98 pass), `rd-export` (49/49 pass), `reddart-windows` (11/11 pass).
+- **Architecture Documentation:** `docs/OFFLINE_HYBRID_AI_VIDEO_DIRECTOR.md`.
+- **Status:** ✅ **MERGED** (PR [#69](https://github.com/athbots/Reddart/pull/69), Commit `2c73eb2`).
+- **CI Run:** `47635110610` / `47635106637` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
 
 ---
 
