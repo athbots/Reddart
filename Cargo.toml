@@ -9,6 +9,7 @@ members = [
     "crates/rd-export",
     "crates/rd-ml",
     "crates/rd-agent",
+    "crates/rd-collab",
     "crates/rd-android",
     "crates/rd-apple",
     "platforms/windows",
@@ -67,6 +68,7 @@ rd-decode = { path = "crates/rd-decode" }
 rd-export = { path = "crates/rd-export" }
 rd-ml = { path = "crates/rd-ml" }
 rd-agent = { path = "crates/rd-agent" }
+rd-collab = { path = "crates/rd-collab" }
 
 [profile.release]
 opt-level = 3

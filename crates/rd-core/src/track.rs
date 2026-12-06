@@ -6,7 +6,7 @@ use crate::clip::{Clip, ClipId};
 use crate::{DurationUs, TimestampUs};
 
 /// Unique identifier for a track.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct TrackId(pub u64);
 
 /// The kind of content a track holds.

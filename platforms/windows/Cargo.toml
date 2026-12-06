@@ -20,6 +20,7 @@ rd-decode = { workspace = true }
 rd-export = { workspace = true }
 rd-ml = { workspace = true }
 rd-agent = { workspace = true }
+rd-collab = { workspace = true }
 uuid = { workspace = true }
 
 wgpu = { workspace = true }

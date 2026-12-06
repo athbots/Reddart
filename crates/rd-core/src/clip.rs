@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::DurationUs;
 
 /// Unique identifier for a clip.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct ClipId(pub Uuid);
 
 impl ClipId {

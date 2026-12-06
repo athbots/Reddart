@@ -850,3 +850,20 @@ pub fn draw_nav_ai(painter: &Painter, rect: Rect, color: Color32) {
     ];
     painter.add(egui::Shape::convex_polygon(pts, color, Stroke::NONE));
 }
+
+/// Draws a procedural Live Collaboration P2P Sync icon (two linked network nodes).
+pub fn draw_nav_collab(painter: &Painter, rect: Rect, color: Color32) {
+    let c = rect.center();
+    let dx = rect.width() * 0.24;
+    let dy = rect.height() * 0.16;
+    let p1 = pos2(c.x - dx, c.y + dy);
+    let p2 = pos2(c.x, c.y - dy);
+    let p3 = pos2(c.x + dx, c.y + dy);
+    let link_stroke = Stroke::new(1.3_f32, color);
+    painter.line_segment([p1, p2], link_stroke);
+    painter.line_segment([p2, p3], link_stroke);
+    painter.line_segment([p1, p3], Stroke::new(1.0_f32, color));
+    for p in [p1, p2, p3] {
+        painter.circle_filled(p, 2.3_f32, color);
+    }
+}
