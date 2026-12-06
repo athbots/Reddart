@@ -1,33 +1,29 @@
 # Reddart
 
-Reddart is a standalone, offline non-linear video editor (NLE) written in Rust. It provides a multi-track editing timeline, real-time render graph compilation via Direct3D 12 and Vulkan, 48 kHz low-latency stereo audio mixing, keyframe automation, geometric shape masking, and hardware-accelerated export.
+Reddart is a standalone, offline-first AI-powered non-linear video editor (NLE) written in Rust. It provides a multi-track editing timeline, real-time render graph compilation via Direct3D 12 and Vulkan, 48 kHz low-latency stereo & 3D Ambisonics audio mixing, on-device neural processing, an autonomous 100% offline & optional BYOK AI Video Director, keyframe automation, ProRes/DNxHR & hardware-accelerated export, and serverless CRDT P2P collaboration.
 
-No cloud accounts. No telemetry. No subscriptions. No background network traffic.
+No mandatory cloud accounts. Zero telemetry. Zero subscriptions.
 
 ```
                     ┌────────────────────────────────────────┐
-                    │               Reddart UI               │
-                    │         (egui / wgpu viewport)         │
+                    │               Reddart Studio UI        │
+                    │     (egui / wgpu / AI / LIVE SYNC)     │
                     └───────────────────┬────────────────────┘
                                         │
-           ┌────────────────────────────┼───────────────────────────┐
-           ▼                            ▼                           ▼
-┌────────────────────┐       ┌────────────────────┐      ┌────────────────────┐
-│      rd-core       │       │     rd-render      │      │      rd-audio      │
-│  Timeline & DAG    │       │  Directed Acyclic  │      │  48 kHz WASAPI Bus │
-│  WAL Journal Log   │──────▶│   Graph Evaluator  │      │  Clip Gain & Pan   │
-│  Keyframe Splines  │       │  WGSL Pixel Shaders│      │  3-Band EQ & Limit │
-└────────────────────┘       └────────────────────┘      └────────────────────┘
-           │                            │                           │
-           └────────────────────────────┼───────────────────────────┘
+        ┌───────────────┬───────────────┼───────────────┬───────────────┐
+        ▼               ▼               ▼               ▼               ▼
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│   rd-core    │ │  rd-render   │ │   rd-audio   │ │   rd-ml +    │ │  rd-collab   │
+│ Timeline DAG │ │ Render Graph │ │ 48kHz WASAPI │ │   rd-agent   │ │  CRDT & P2P  │
+│ WAL & CRDT   │ │ WGSL Shaders │ │ 3D Ambisonics│ │ Whisper + AI │ │ WebRTC/TCP   │
+└──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘
                                         │
                                         ▼
-                             ┌────────────────────┐
-                             │     rd-export      │
-                             │ Hardware Encoders: │
-                             │ NVENC / AMF / QSV  │
-                             │ libx264 / libx265  │
-                             └────────────────────┘
+                             ┌──────────────────────┐
+                             │      rd-export       │
+                             │ NVENC / AMF / QSV /  │
+                             │ ProRes / DNxHR / AV1 │
+                             └──────────────────────┘
 ```
 
 ---
@@ -229,21 +225,23 @@ Reddart evaluates timeline state into an execution DAG on every frame change. Be
 ```
 Reddart/
 ├── crates/
-│   ├── rd-core/         # Timeline data structures, track management, WAL journal, keyframes
-│   ├── rd-render/       # Render DAG compilation, topological sort, frame cache, governor
-│   ├── rd-effects/      # WGSL shader library, 3D LUT parser, geometric masks, templates
-│   ├── rd-audio/        # 48 kHz WASAPI audio mixer, clip resampling, 3-band EQ, soft limiter
-│   ├── rd-decode/       # Video decoding abstractions, software frame generator, seek cache
-│   ├── rd-export/       # NVENC/AMF/QSV/libx264 hardware export pipeline, progress events
-│   ├── rd-ml/           # Experimental on-device ML interfaces (deferred post-v1)
+│   ├── rd-core/         # Timeline data structures, WAL journal, CRDT engine, keyframes
+│   ├── rd-render/       # Render DAG compilation, optical flow, GPU multi-track compositor
+│   ├── rd-effects/      # WGSL shaders, 3D LUTs, shape masks, Wasm/WASI plugin VM
+│   ├── rd-audio/        # 48 kHz WASAPI mixer, VST3/AU plugins, 3D Ambisonics & binaural HRTF
+│   ├── rd-decode/       # Bounded async video decoding, proxy resolution, seek cache
+│   ├── rd-export/       # NVENC/AMF/QSV/AV1/HEVC, ProRes 422/4444 & DNxHR OP-1a mastering
+│   ├── rd-ml/           # Offline Whisper STT, portrait matting, Kalman stabilize, Wiener denoise
+│   ├── rd-agent/        # 100% offline AI Video Director + optional Ollama/Gemini/OpenAI/Claude BYOK
+│   ├── rd-collab/       # Serverless WebRTC SDP/ICE invite codes, TCP P2P & CRDT session sync
 │   ├── rd-android/      # Android JNI bindings and surface rendering bridge
 │   └── rd-apple/        # Apple macOS/iOS Metal rendering and platform bindings
 ├── platforms/
-│   └── windows/         # Windows desktop application (winit, egui, wgpu, CLI entry points)
+│   └── windows/         # Windows desktop Studio (winit, egui, wgpu, AI Director, LIVE SYNC, CLI)
 ├── ready_to_use/
-│   └── windows/         # Pre-compiled Windows x86_64 binary and version manifest
+│   └── windows/         # Pre-compiled Windows x86_64 v1.5.0 binary, archive, and SHA256SUMS.txt
 ├── tests/               # Workspace integration tests, timeline fuzzing, gate verification
-├── Cargo.toml           # Workspace manifest (v1.0.0)
+├── Cargo.toml           # Workspace manifest (v1.5.0)
 └── README.md            # Technical documentation
 ```
 
@@ -311,7 +309,7 @@ Clone the repository and compile using Cargo:
 git clone https://github.com/athbots/Reddart.git
 cd Reddart
 
-# Run workspace unit and integration test suite (113 tests)
+# Run workspace unit and integration test suite (467 tests across 72 suites)
 cargo test --workspace
 
 # Build optimized release binary
