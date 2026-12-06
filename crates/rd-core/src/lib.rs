@@ -11,6 +11,7 @@
 
 pub mod clip;
 pub mod command;
+pub mod crdt;
 pub mod journal;
 pub mod keyframe;
 pub mod project;
@@ -23,6 +24,11 @@ pub use clip::{
     Vec2, VideoClip,
 };
 pub use command::{Command, CommandError, CommandHistory};
+pub use crdt::{
+    CRDT_WAL_MAGIC, CrdtClipState, CrdtDeltaLog, CrdtEnvelope, CrdtLogReplayReport, CrdtOp,
+    CrdtTimeline, CrdtTrackState, FractionalIndex, HlcTimestamp, LogicalClock, LwwRegister, OpId,
+    PeerId, VersionVector,
+};
 pub use journal::{JournalEntry, JournalMutation, ProjectJournal, ReplayReport, crc32_checksum};
 pub use keyframe::{Easing, Keyframe, KeyframeTrack};
 pub use project::{MissingMediaItem, Project};

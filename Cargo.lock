@@ -2695,6 +2695,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rd-collab"
+version = "1.4.0"
+dependencies = [
+ "log",
+ "rd-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
 name = "rd-core"
 version = "1.4.0"
 dependencies = [
@@ -2811,6 +2823,7 @@ dependencies = [
  "pollster",
  "rd-agent",
  "rd-audio",
+ "rd-collab",
  "rd-core",
  "rd-decode",
  "rd-effects",

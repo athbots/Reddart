@@ -6,6 +6,7 @@
 
 mod ai_panel;
 mod app;
+mod collab_panel;
 mod gpu;
 pub mod ui;
 

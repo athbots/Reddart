@@ -33,6 +33,7 @@ pub enum WorkspaceMode {
     Audio,
     Titles,
     AiDirector,
+    Collab,
     Export,
 }
 
@@ -196,6 +197,7 @@ pub struct EditorData {
     pub gpu_preview_active: bool,
     pub gpu_multi_track_enabled: bool,
     pub ai: crate::ai_panel::AiStudioState,
+    pub collab: crate::collab_panel::CollabStudioState,
 }
 
 impl EditorData {
@@ -362,6 +364,7 @@ impl EditorData {
             gpu_preview_active: false,
             gpu_multi_track_enabled: true,
             ai: crate::ai_panel::AiStudioState::default(),
+            collab: crate::collab_panel::CollabStudioState::default(),
         }
     }
 
@@ -473,6 +476,7 @@ impl EditorData {
                 self.needs_monitor_update = true;
                 self.missing_media = self.project.find_missing_media_items();
                 self.sync_audio_timeline();
+                self.collab.on_local_project_changed(&self.project);
             }
             Err(e) => {
                 log::error!("Command execution failed: {}", e);
@@ -495,6 +499,7 @@ impl EditorData {
                 self.needs_monitor_update = true;
                 self.missing_media = self.project.find_missing_media_items();
                 self.sync_audio_timeline();
+                self.collab.on_local_project_changed(&self.project);
                 self.status_message = Some(("Undone".into(), Instant::now()));
             }
             Ok(false) => {
@@ -521,6 +526,7 @@ impl EditorData {
                 self.needs_monitor_update = true;
                 self.missing_media = self.project.find_missing_media_items();
                 self.sync_audio_timeline();
+                self.collab.on_local_project_changed(&self.project);
                 self.status_message = Some(("Redone".into(), Instant::now()));
             }
             Ok(false) => {
@@ -1910,6 +1916,16 @@ fn render_frame(state: &mut AppState) {
 
 /// Build the full editor UI using egui.
 fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
+    // Poll live P2P CRDT collaborative delta messages & presence updates once per frame
+    let mut collab_refresh = false;
+    ed.collab
+        .poll_frame(&mut ed.project, ed.selected_clip, &mut collab_refresh);
+    if collab_refresh {
+        ed.needs_monitor_update = true;
+        ed.missing_media = ed.project.find_missing_media_items();
+        ed.sync_audio_timeline();
+    }
+
     // 0. Handle global keyboard shortcuts
     ctx.input(|i| {
         if i.key_pressed(egui::Key::Space) {
@@ -2587,6 +2603,16 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
             .clicked()
             {
                 ed.workspace_mode = WorkspaceMode::AiDirector;
+            }
+            if crate::ui::widgets::studio_workspace_tab(
+                ui,
+                ed.workspace_mode == WorkspaceMode::Collab,
+                "LIVE SYNC",
+                crate::ui::icons::draw_nav_collab,
+            )
+            .clicked()
+            {
+                ed.workspace_mode = WorkspaceMode::Collab;
             }
             if crate::ui::widgets::studio_workspace_tab(
                 ui,
@@ -4297,6 +4323,22 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                         &mut ed.status_message,
                     );
                     if ai_trigger_update {
+                        ed.needs_monitor_update = true;
+                        ed.missing_media = ed.project.find_missing_media_items();
+                        ed.sync_audio_timeline();
+                        ed.collab.on_local_project_changed(&ed.project);
+                    }
+                }
+                WorkspaceMode::Collab => {
+                    let mut collab_trigger_update = false;
+                    crate::collab_panel::render_collab_panel(
+                        ui,
+                        &mut ed.collab,
+                        &mut ed.project,
+                        &mut collab_trigger_update,
+                        &mut ed.status_message,
+                    );
+                    if collab_trigger_update {
                         ed.needs_monitor_update = true;
                         ed.missing_media = ed.project.find_missing_media_items();
                         ed.sync_audio_timeline();
@@ -6328,6 +6370,29 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                     egui::vec2(10.0, 12.0),
                 );
                 painter.rect_filled(head_rect, 1.0, egui::Color32::from_rgb(239, 68, 68));
+            }
+
+            // Remote Collaborative Peer Playhead Cursors
+            for (peer_name, peer_playhead_us, rgb) in ed.collab.remote_cursors() {
+                let peer_x = timeline_x_start
+                    + (peer_playhead_us as f32 / 1_000_000.0) * ed.zoom_px_per_sec;
+                if peer_x >= timeline_x_start && peer_x <= rect.right() {
+                    let peer_color = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+                    painter.line_segment(
+                        [
+                            egui::pos2(peer_x, rect.top()),
+                            egui::pos2(peer_x, rect.bottom()),
+                        ],
+                        egui::Stroke::new(1.2_f32, peer_color),
+                    );
+                    painter.text(
+                        egui::pos2(peer_x + 4.0, rect.top() + 2.0),
+                        egui::Align2::LEFT_TOP,
+                        peer_name,
+                        egui::FontId::proportional(9.5),
+                        peer_color,
+                    );
+                }
             }
         });
 

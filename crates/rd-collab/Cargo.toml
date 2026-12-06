@@ -1,0 +1,17 @@
+[package]
+name = "rd-collab"
+description = "Reddart real-time collaborative timeline engine: CRDT anti-entropy sync, serverless WebRTC SDP/ICE signaling, and P2P DataChannel transports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rd-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+log = { workspace = true }
+
