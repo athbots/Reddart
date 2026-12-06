@@ -37,7 +37,7 @@
 | **24** | Reconcile Checksums & Publish Release v1.4.0 | ✅ **PUBLISHED** | `release/v1.4.0` | [#61](https://github.com/athbots/Reddart/pull/61) | `df760ea` | `44209093725` | 5/5 Pass |
 | **25** | Sandboxed WebAssembly (Wasm / WASI) Effect & Generator Plugin Engine | ✅ **MERGED** | `feat/wasm-wasi-effect-plugin-engine` | [#63](https://github.com/athbots/Reddart/pull/63) | `fc2cd72` | `44292625480` | 10/10 Pass |
 | **26** | 3D Ambisonics Spatial Audio Engine & Binaural HRTF Monitoring | ✅ **MERGED** | `feat/3d-ambisonics-hrtf-audio` | [#65](https://github.com/athbots/Reddart/pull/65) | `a60b543` | `44300484681` | 10/10 Pass |
-| **27** | Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs | ⚪ **PLANNED** | `feat/native-prores-dnxhr-intermediate-mastering` | Pending | TBD | TBD | Pending |
+| **27** | Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs | ✅ **MERGED** | `feat/native-prores-dnxhr-intermediate-mastering` | [#67](https://github.com/athbots/Reddart/pull/67) | `439e6e2` | `47066694229` | 10/10 Pass |
 | **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ⚪ **PLANNED** | `feat/real-time-crdt-collaborative-timeline` | Pending | TBD | TBD | Pending |
 | **29** | Reconcile Checksums & Publish Release v1.5.0 | ⚪ **PLANNED** | `release/v1.5.0` | Pending | TBD | TBD | Pending |
 
@@ -290,6 +290,17 @@
 - **Status:** ✅ **MERGED** (PR [#65](https://github.com/athbots/Reddart/pull/65), Commit `a60b543`).
 - **CI Run:** `44300484681` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
 
+### Item 27: Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs
+- **Scope:** Full 8-bit, 10-bit, and 12-bit 4:2:2 / 4:4:4 intermediate mastering color pipeline supporting all 6 Apple ProRes profiles (Proxy, LT, Standard, HQ, 4444, 4444 XQ) and all 5 Avid DNxHR profiles (LB, SQ, HQ, HQX, 444), planar YUV frame transforms (`4:2:0`, `4:2:2`, `4:4:4`) with BT.709/BT.2020 Studio and Full range quantization, QuickTime `.mov` (with Apple `apl0` vendor tagging) and OP-1a `.mxf` containers, uncompressed 24-bit 48 kHz `pcm_s24le` audio preservation, and enriched `ffprobe` metadata extraction.
+- **Engine Components:**
+  - `rd_export::intermediate`: `ChromaSubsampling`, `ColorMatrix`, `ColorRange`, `PlanarYuvFrame`, `rgba8_to_planar_yuv`, `planar_yuv_to_rgba8`.
+  - `rd_export::preset`: `ProResProfile`, `DnxhrProfile`, `IntermediateContainer`, plus mastering preset constructors (`prores_422_proxy`, `prores_422_lt`, `prores_422`, `prores_422_hq`, `prores_4444`, `prores_4444_xq`, `dnxhr_lb`, `dnxhr_sq`, `dnxhr_hq`, `dnxhr_hqx`, `dnxhr_444`).
+  - `rd_export::pipeline`: `select_encoder`, `select_encoder_for_profile`, `supports_10bit`, `supports_12bit`, enriched `MediaProbeResult` (`video_codec`, `audio_codec`, `pix_fmt`, `profile`, `bit_depth`, `audio_channels`, `audio_sample_rate`), and MXF/QuickTime muxing.
+- **Verification Suite:** `crates/rd-export/tests/prores_dnxhr_mastering_test.rs` (10/10 pass) & `crates/rd-export/tests/codec_expansion_av1_hevc_test.rs` (6/6 pass) & `crates/rd-export` unit tests (10/10 pass).
+- **Architecture Documentation:** `docs/PRORES_AND_DNXHR_MASTERING_PIPELINE.md`.
+- **Status:** ✅ **MERGED** (PR [#67](https://github.com/athbots/Reddart/pull/67), Commit `439e6e2`).
+- **CI Run:** `47066694229` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
+
 ---
 
 ## 🚀 Phase III Milestone Status (All Implemented & Merged)
@@ -332,8 +343,8 @@ Following Release v1.4.0, Reddart progresses into Phase V, establishing an exten
    - Hardware bounds-checked 64 KiB memory pages, 50M gas instruction limit, pure-Rust VM, declarative manifest schema (`plugin.json`), built-in reference plugins (`chromatic_aberration`, `crt_scanlines`, `vignette_pulse`), and compositor DAG integration.
 2. **Milestone 26: 3D Ambisonics Spatial Audio Engine & Binaural HRTF Monitoring (COMPLETE - PR #65):**
    - Real spherical harmonics $Y_\ell^m(\theta, \phi)$ up to 3rd order (16 channels) in ACN order with verified N3D orthonormality, SN3D/AmbiX and FuMa normalization converters, Woodworth-Schlosser binaural HRTF delay ring and head-shadowing filter, 3D Euler soundfield rotator, mode-matching 7.1.4 immersive bed decoder with constant-power height elevation splitting, and YouTube 360 / Cinema 7.1.4 export pipeline presets.
-3. **Milestone 27: Native Apple ProRes & Avid DNxHR Professional Intermediate Mastering Codec Pipeline (PLANNED):**
-   - Full 10-bit and 12-bit 4:2:2 / 4:4:4 mastering color fidelity, SIMD YUV-to-RGB color transforms, intermediate frame container, and zero-copy mastering export.
+3. **Milestone 27: Native Apple ProRes & Avid DNxHR Professional Intermediate Mastering Codec Pipeline (COMPLETE - PR #67):**
+   - Full 8-bit, 10-bit, and 12-bit 4:2:2 / 4:4:4 mastering color fidelity, planar YUV-to-RGB color transforms, uncompressed 24-bit PCM audio, and QuickTime `.mov` / OP-1a `.mxf` mastering export.
 4. **Milestone 28: Real-Time Collaborative Timeline Engine via CRDTs & P2P Synchronization (PLANNED):**
    - Operation-based Conflict-free Replicated Data Type (CRDT) timeline state modeling, fractional indexing, append-only WAL delta serialization (`.reddart-crdt`), and serverless WebRTC P2P sync.
 5. **Milestone 29: Reconcile Checksums & Publish Production Release v1.5.0 (PLANNED):**
