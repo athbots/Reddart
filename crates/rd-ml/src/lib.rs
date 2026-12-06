@@ -8,9 +8,11 @@
 //!
 //! All inference runs locally on CPU/DirectML — zero cloud calls, zero server cost.
 
+pub mod analyzer;
 pub mod captions;
 pub mod denoise;
 pub mod inpainting;
+pub mod models;
 pub mod reframe;
 pub mod saliency;
 pub mod seam_carving;
@@ -19,6 +21,10 @@ pub mod stabilize;
 pub mod tracking;
 pub mod whisper;
 
+pub use analyzer::{
+    AnalyzerConfig, AudioDiagnostics, ColorDiagnostics, HighlightSegment, MediaAnalysisReport,
+    MediaAnalyzer, SceneCut, SilenceGap, SpeechRegion,
+};
 pub use captions::{
     CaptionSegment, CaptionStyle, CaptionValidationIssue, CaptionValidationSeverity, WordTiming,
     apply_captions_to_timeline, export_srt, export_timeline_subtitles_srt,
@@ -36,6 +42,7 @@ pub use inpainting::{
     InpaintConfig, InpaintMask, InpaintMode, OpticalFlowField, SpatialInpainter,
     TemporalVideoInpainter,
 };
+pub use models::{LocalModelKind, LocalModelSpec, ModelManager, OfflineBackendStatus};
 pub use reframe::{AutoReframer, ReframeConfig, ReframeTracks, TargetAspect};
 pub use saliency::{SaliencyConfig, SaliencyDetector, SaliencyMap};
 pub use seam_carving::SeamCarver;
@@ -53,10 +60,10 @@ pub use stabilize::{
 };
 pub use tracking::{BoundingBox, TrackedPath};
 pub use whisper::{
-    AcousticAligner, AudioPreprocessor, LogMelSpectrogram, SpeechBoundary, VoiceActivityDetector,
-    WHISPER_FRAME_SIZE, WHISPER_HOP_SIZE, WHISPER_N_FFT, WHISPER_N_MELS, WHISPER_SAMPLE_RATE,
-    WhisperConfig, WhisperEngine, WhisperModelSize, WhisperStatus, compute_log_mel_spectrogram,
-    create_mel_filterbank, hz_to_mel, mel_to_hz,
+    AcousticAligner, AudioPreprocessor, FillerWordDetector, LogMelSpectrogram, SpeechBoundary,
+    VoiceActivityDetector, WHISPER_FRAME_SIZE, WHISPER_HOP_SIZE, WHISPER_N_FFT, WHISPER_N_MELS,
+    WHISPER_SAMPLE_RATE, WhisperConfig, WhisperEngine, WhisperModelSize, WhisperStatus,
+    compute_log_mel_spectrogram, create_mel_filterbank, hz_to_mel, mel_to_hz,
 };
 
 /// Execution provider for on-device inference.

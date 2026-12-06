@@ -140,6 +140,20 @@ pub enum JournalMutation {
         clip_id: ClipId,
         new_opacity: f32,
     },
+    SetClipEffects {
+        track_id: TrackId,
+        clip_id: ClipId,
+        new_effects: Vec<crate::ClipEffect>,
+    },
+    SetClipVolume {
+        track_id: TrackId,
+        clip_id: ClipId,
+        new_volume: f32,
+    },
+    SetProjectResolution {
+        width: u32,
+        height: u32,
+    },
     RelinkMedia {
         old_path: String,
         new_path: String,
@@ -418,6 +432,46 @@ impl JournalMutation {
                     .ok_or("Track not found")?;
                 let clip = track.clip_mut(*clip_id).ok_or("Clip not found")?;
                 clip.opacity = *new_opacity;
+                project.touch();
+                Ok(())
+            }
+            JournalMutation::SetClipEffects {
+                track_id,
+                clip_id,
+                new_effects,
+            } => {
+                let track = project
+                    .timeline
+                    .track_mut(*track_id)
+                    .ok_or("Track not found")?;
+                let clip = track.clip_mut(*clip_id).ok_or("Clip not found")?;
+                clip.effects = new_effects.clone();
+                project.touch();
+                Ok(())
+            }
+            JournalMutation::SetClipVolume {
+                track_id,
+                clip_id,
+                new_volume,
+            } => {
+                if *new_volume < 0.0 || !new_volume.is_finite() {
+                    return Err("Invalid clip volume");
+                }
+                let track = project
+                    .timeline
+                    .track_mut(*track_id)
+                    .ok_or("Track not found")?;
+                let clip = track.clip_mut(*clip_id).ok_or("Clip not found")?;
+                clip.volume = *new_volume;
+                project.touch();
+                Ok(())
+            }
+            JournalMutation::SetProjectResolution { width, height } => {
+                if *width == 0 || *height == 0 {
+                    return Err("Invalid project resolution");
+                }
+                project.resolution.width = *width;
+                project.resolution.height = *height;
                 project.touch();
                 Ok(())
             }

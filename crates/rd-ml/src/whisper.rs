@@ -742,6 +742,236 @@ impl WhisperEngine {
         Ok(())
     }
 
+    /// Create a Whisper engine that automatically discovers and loads the best installed
+    /// local GGML Whisper model on disk (`ModelManager::best_installed_whisper_model()`),
+    /// gracefully remaining in offline acoustic VAD mode if no `.bin` file is cached yet.
+    pub fn with_auto_discovered_model(mut config: WhisperConfig) -> Self {
+        if config.model_path.is_none()
+            && let Some(model_path) = crate::models::ModelManager::best_installed_whisper_model()
+        {
+            config.model_path = Some(model_path);
+        }
+        Self::new(config)
+    }
+
+    fn build_word_timings(
+        text: &str,
+        start_us: TimestampUs,
+        end_us: TimestampUs,
+    ) -> Vec<WordTiming> {
+        let dur = (end_us - start_us).max(1);
+        let tokens: Vec<&str> = text.split_whitespace().collect();
+        if tokens.is_empty() {
+            return Vec::new();
+        }
+        let step = dur / tokens.len() as i64;
+        tokens
+            .iter()
+            .enumerate()
+            .map(|(i, w)| {
+                let ws = start_us + (i as i64 * step);
+                let we = if i == tokens.len() - 1 {
+                    end_us
+                } else {
+                    ws + step
+                };
+                WordTiming {
+                    word: (*w).to_string(),
+                    start_us: ws,
+                    end_us: we,
+                }
+            })
+            .collect()
+    }
+
+    fn parse_whisper_json_output(&self, raw: &str) -> Vec<CaptionSegment> {
+        let mut out = Vec::new();
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return out;
+        }
+
+        // Format A: Single JSON document from whisper-cli `-oj` or JSON array
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            if let Some(arr) = val.get("transcription").and_then(|v| v.as_array()) {
+                for item in arr {
+                    let text = item
+                        .get("text")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_string();
+                    if text.is_empty() {
+                        continue;
+                    }
+                    let start_ms = item
+                        .get("offsets")
+                        .and_then(|o| o.get("from"))
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0);
+                    let end_ms = item
+                        .get("offsets")
+                        .and_then(|o| o.get("to"))
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(start_ms + 500);
+                    let start_us = start_ms * 1_000;
+                    let end_us = (end_ms * 1_000).max(start_us + 50_000);
+                    let words = if self.config.word_timestamps {
+                        Self::build_word_timings(&text, start_us, end_us)
+                    } else {
+                        Vec::new()
+                    };
+                    out.push(CaptionSegment {
+                        text,
+                        start_us,
+                        end_us,
+                        words,
+                    });
+                }
+                if !out.is_empty() {
+                    return out;
+                }
+            }
+            if let Some(arr) = val.as_array() {
+                for item in arr {
+                    if let Some(seg) = self.parse_whisper_json_line_value(item) {
+                        out.push(seg);
+                    }
+                }
+                if !out.is_empty() {
+                    return out;
+                }
+            }
+        }
+
+        // Format B: FFmpeg `whisper` JSON-lines output (`{"start":..., "end":..., "text":...}`)
+        for line in trimmed.lines() {
+            let l = line.trim();
+            if l.is_empty() {
+                continue;
+            }
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(l)
+                && let Some(seg) = self.parse_whisper_json_line_value(&val)
+            {
+                out.push(seg);
+            }
+        }
+        out
+    }
+
+    fn parse_whisper_json_line_value(&self, val: &serde_json::Value) -> Option<CaptionSegment> {
+        let text = val.get("text")?.as_str()?.trim().to_string();
+        if text.is_empty() {
+            return None;
+        }
+        let start_s = val.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let end_s = val
+            .get("end")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(start_s + 0.5);
+        let start_us = (start_s * 1_000_000.0).round() as i64;
+        let end_us = ((end_s * 1_000_000.0).round() as i64).max(start_us + 50_000);
+        let words = if self.config.word_timestamps {
+            Self::build_word_timings(&text, start_us, end_us)
+        } else {
+            Vec::new()
+        };
+        Some(CaptionSegment {
+            text,
+            start_us,
+            end_us,
+            words,
+        })
+    }
+
+    fn try_native_whisper_media(
+        &self,
+        media_path: &Path,
+        model_path: &Path,
+    ) -> Option<Vec<CaptionSegment>> {
+        use std::process::{Command, Stdio};
+
+        let temp_id = uuid::Uuid::new_v4();
+        let json_out_path = std::env::temp_dir().join(format!("reddart_whisper_{}.json", temp_id));
+        let lang = self.config.language.as_deref().unwrap_or("en");
+
+        // Backend A: FFmpeg 8.1+ built-in whisper.cpp filter
+        if crate::models::ModelManager::has_ffmpeg_whisper() {
+            let escaped_model = model_path
+                .to_string_lossy()
+                .replace('\\', "/")
+                .replace(':', "\\:");
+            let escaped_dest = json_out_path
+                .to_string_lossy()
+                .replace('\\', "/")
+                .replace(':', "\\:");
+            let filter = format!(
+                "whisper=model='{}':language={}:format=json:destination='{}'",
+                escaped_model, lang, escaped_dest
+            );
+            let status = Command::new("ffmpeg")
+                .args(["-v", "error", "-y", "-i"])
+                .arg(media_path)
+                .args(["-vn", "-af", &filter, "-f", "null", "-"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+            if status.map(|s| s.success()).unwrap_or(false)
+                && let Ok(raw) = std::fs::read_to_string(&json_out_path)
+            {
+                let parsed = self.parse_whisper_json_output(&raw);
+                let _ = std::fs::remove_file(&json_out_path);
+                if !parsed.is_empty() {
+                    return Some(parsed);
+                }
+            }
+            let _ = std::fs::remove_file(&json_out_path);
+        }
+
+        // Backend B: Standalone `whisper-cli` / `whisper-cpp`
+        if let Some(cli) = crate::models::ModelManager::find_whisper_cli() {
+            let wav_path = std::env::temp_dir().join(format!("reddart_wcli_{}.wav", temp_id));
+            let prefix = std::env::temp_dir().join(format!("reddart_wcli_{}", temp_id));
+            let wav_ok = Command::new("ffmpeg")
+                .args(["-v", "error", "-y", "-i"])
+                .arg(media_path)
+                .args(["-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le"])
+                .arg(&wav_path)
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if wav_ok {
+                let ok = Command::new(cli)
+                    .args(["-m"])
+                    .arg(model_path)
+                    .args(["-l", lang, "-oj", "-of"])
+                    .arg(&prefix)
+                    .arg(&wav_path)
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false);
+                let out_file = PathBuf::from(format!("{}.json", prefix.display()));
+                let mut result = None;
+                if ok && let Ok(raw) = std::fs::read_to_string(&out_file) {
+                    let parsed = self.parse_whisper_json_output(&raw);
+                    if !parsed.is_empty() {
+                        result = Some(parsed);
+                    }
+                }
+                let _ = std::fs::remove_file(&wav_path);
+                let _ = std::fs::remove_file(&out_file);
+                if result.is_some() {
+                    return result;
+                }
+            }
+            let _ = std::fs::remove_file(&wav_path);
+        }
+
+        None
+    }
+
     /// Transcribe raw audio samples into time-aligned subtitle segments.
     ///
     /// Accepts interleaved PCM samples at any sample rate and channel count.
@@ -858,6 +1088,25 @@ impl WhisperEngine {
             anyhow::bail!("Media file does not exist: {}", path.display());
         }
 
+        // Attempt genuine neural Whisper inference when a local model weight file is loaded
+        if self.config.script_prompt.is_none()
+            && let WhisperStatus::Ready {
+                path: ref model_path,
+                ..
+            } = self.status
+            && let Some(segments) = self.try_native_whisper_media(path, model_path)
+        {
+            if self.config.max_words_per_segment > 0 {
+                let max_dur = (self.config.max_segment_duration_s * 1_000_000.0) as i64;
+                return Ok(crate::captions::wrap_segments(
+                    &segments,
+                    self.config.max_words_per_segment,
+                    max_dur,
+                ));
+            }
+            return Ok(segments);
+        }
+
         let mut child = Command::new("ffmpeg")
             .arg("-v")
             .arg("error")
@@ -899,6 +1148,36 @@ impl WhisperEngine {
         }
 
         self.transcribe_pcm(&pcm_16k_mono, WHISPER_SAMPLE_RATE, 1)
+    }
+}
+
+/// Utility for identifying filler/hesitation tokens (`um`, `uh`, `er`, `ah`, `erm`) in word timings.
+pub struct FillerWordDetector;
+
+impl FillerWordDetector {
+    const FILLERS: [&'static str; 7] = ["um", "uh", "uhh", "erm", "er", "ah", "hmm"];
+
+    /// Returns true if a single word token (ignoring punctuation/casing) is a hesitation filler.
+    pub fn is_filler_word(word: &str) -> bool {
+        let clean: String = word
+            .to_ascii_lowercase()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .collect();
+        Self::FILLERS.contains(&clean.as_str())
+    }
+
+    /// Extract all hesitation filler word intervals across caption segments.
+    pub fn find_filler_intervals(segments: &[CaptionSegment]) -> Vec<WordTiming> {
+        let mut out = Vec::new();
+        for seg in segments {
+            for w in &seg.words {
+                if Self::is_filler_word(&w.word) && w.end_us > w.start_us {
+                    out.push(w.clone());
+                }
+            }
+        }
+        out
     }
 }
 

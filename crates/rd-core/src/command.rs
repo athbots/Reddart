@@ -109,6 +109,27 @@ pub enum Command {
         old_opacity: f32,
         new_opacity: f32,
     },
+    /// Replace a clip's effect stack (e.g., stabilization, reframe, color grade, matting).
+    SetClipEffects {
+        track_id: crate::TrackId,
+        clip_id: crate::ClipId,
+        old_effects: Vec<crate::ClipEffect>,
+        new_effects: Vec<crate::ClipEffect>,
+    },
+    /// Change a clip's linear audio volume gain.
+    SetClipVolume {
+        track_id: crate::TrackId,
+        clip_id: crate::ClipId,
+        old_volume: f32,
+        new_volume: f32,
+    },
+    /// Change the project's canvas output resolution (e.g. 1920x1080 -> 1080x1920 vertical).
+    SetProjectResolution {
+        old_width: u32,
+        old_height: u32,
+        new_width: u32,
+        new_height: u32,
+    },
     /// Add a track.
     AddTrack {
         track_id: crate::TrackId,
@@ -366,6 +387,52 @@ impl Command {
                 clip.opacity = *new_opacity;
                 Ok(())
             }
+            Command::SetClipEffects {
+                track_id,
+                clip_id,
+                new_effects,
+                ..
+            } => {
+                let track = project
+                    .timeline
+                    .track_mut(*track_id)
+                    .ok_or(CommandError::TrackNotFound(*track_id))?;
+                let clip = track
+                    .clip_mut(*clip_id)
+                    .ok_or(CommandError::ClipNotFound(*clip_id))?;
+                clip.effects = new_effects.clone();
+                Ok(())
+            }
+            Command::SetClipVolume {
+                track_id,
+                clip_id,
+                new_volume,
+                ..
+            } => {
+                let track = project
+                    .timeline
+                    .track_mut(*track_id)
+                    .ok_or(CommandError::TrackNotFound(*track_id))?;
+                let clip = track
+                    .clip_mut(*clip_id)
+                    .ok_or(CommandError::ClipNotFound(*clip_id))?;
+                clip.volume = *new_volume;
+                Ok(())
+            }
+            Command::SetProjectResolution {
+                new_width,
+                new_height,
+                ..
+            } => {
+                if *new_width == 0 || *new_height == 0 {
+                    return Err(CommandError::EditFailed(
+                        "Resolution dimensions must be > 0",
+                    ));
+                }
+                project.resolution.width = *new_width;
+                project.resolution.height = *new_height;
+                Ok(())
+            }
             Command::AddTrack {
                 track_id,
                 kind,
@@ -600,6 +667,39 @@ impl Command {
                 old_opacity: *new_opacity,
                 new_opacity: *old_opacity,
             },
+            Command::SetClipEffects {
+                track_id,
+                clip_id,
+                old_effects,
+                new_effects,
+            } => Command::SetClipEffects {
+                track_id: *track_id,
+                clip_id: *clip_id,
+                old_effects: new_effects.clone(),
+                new_effects: old_effects.clone(),
+            },
+            Command::SetClipVolume {
+                track_id,
+                clip_id,
+                old_volume,
+                new_volume,
+            } => Command::SetClipVolume {
+                track_id: *track_id,
+                clip_id: *clip_id,
+                old_volume: *new_volume,
+                new_volume: *old_volume,
+            },
+            Command::SetProjectResolution {
+                old_width,
+                old_height,
+                new_width,
+                new_height,
+            } => Command::SetProjectResolution {
+                old_width: *new_width,
+                old_height: *new_height,
+                new_width: *old_width,
+                new_height: *old_height,
+            },
             Command::AddTrack {
                 track_id,
                 kind,
@@ -810,6 +910,34 @@ impl Command {
                 track_id: *track_id,
                 clip_id: *clip_id,
                 new_opacity: *new_opacity,
+            }],
+            Command::SetClipEffects {
+                track_id,
+                clip_id,
+                new_effects,
+                ..
+            } => vec![JournalMutation::SetClipEffects {
+                track_id: *track_id,
+                clip_id: *clip_id,
+                new_effects: new_effects.clone(),
+            }],
+            Command::SetClipVolume {
+                track_id,
+                clip_id,
+                new_volume,
+                ..
+            } => vec![JournalMutation::SetClipVolume {
+                track_id: *track_id,
+                clip_id: *clip_id,
+                new_volume: *new_volume,
+            }],
+            Command::SetProjectResolution {
+                new_width,
+                new_height,
+                ..
+            } => vec![JournalMutation::SetProjectResolution {
+                width: *new_width,
+                height: *new_height,
             }],
             Command::AddTrack {
                 track_id,
@@ -1427,5 +1555,114 @@ mod tests {
             .unwrap();
         assert_eq!(c.source_in_us, 0);
         assert_eq!(c.source_out_us, 2_000_000);
+    }
+
+    #[test]
+    fn test_undo_redo_effects_volume_and_resolution() {
+        let mut project = make_test_project();
+        let mut history = CommandHistory::new(100);
+        let track_id = project.timeline.tracks()[0].id;
+        let clip = make_test_clip(0);
+        let clip_id = clip.id;
+        history
+            .execute(Command::AddClip { track_id, clip }, &mut project)
+            .unwrap();
+
+        let mut params = std::collections::HashMap::new();
+        params.insert("strength".into(), 0.85);
+        let eff = crate::ClipEffect {
+            effect_id: "video_stabilizer".into(),
+            parameters: params,
+            enabled: true,
+        };
+
+        history
+            .execute(
+                Command::SetClipEffects {
+                    track_id,
+                    clip_id,
+                    old_effects: Vec::new(),
+                    new_effects: vec![eff],
+                },
+                &mut project,
+            )
+            .unwrap();
+        assert_eq!(
+            project
+                .timeline
+                .track(track_id)
+                .unwrap()
+                .clip(clip_id)
+                .unwrap()
+                .effects
+                .len(),
+            1
+        );
+
+        history
+            .execute(
+                Command::SetClipVolume {
+                    track_id,
+                    clip_id,
+                    old_volume: 1.0,
+                    new_volume: 1.5,
+                },
+                &mut project,
+            )
+            .unwrap();
+        assert!(
+            (project
+                .timeline
+                .track(track_id)
+                .unwrap()
+                .clip(clip_id)
+                .unwrap()
+                .volume
+                - 1.5)
+                .abs()
+                < 1e-6
+        );
+
+        history
+            .execute(
+                Command::SetProjectResolution {
+                    old_width: 1920,
+                    old_height: 1080,
+                    new_width: 1080,
+                    new_height: 1920,
+                },
+                &mut project,
+            )
+            .unwrap();
+        assert_eq!(project.resolution.width, 1080);
+        assert_eq!(project.resolution.height, 1920);
+
+        // Undo all 3 cleanly
+        history.undo(&mut project).unwrap();
+        assert_eq!(project.resolution.width, 1920);
+        history.undo(&mut project).unwrap();
+        assert!(
+            (project
+                .timeline
+                .track(track_id)
+                .unwrap()
+                .clip(clip_id)
+                .unwrap()
+                .volume
+                - 1.0)
+                .abs()
+                < 1e-6
+        );
+        history.undo(&mut project).unwrap();
+        assert!(
+            project
+                .timeline
+                .track(track_id)
+                .unwrap()
+                .clip(clip_id)
+                .unwrap()
+                .effects
+                .is_empty()
+        );
     }
 }
