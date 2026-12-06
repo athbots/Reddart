@@ -619,8 +619,9 @@ impl CrdtTimeline {
         let init_ts = HlcTimestamp {
             wall_ms: project.created_at.max(1) as u64,
             logical: 0,
-            peer: peer_id,
+            peer: PeerId(Uuid::nil()),
         };
+        crdt.clock.observe(init_ts);
         crdt.meta.resolution = LwwRegister::new(project.resolution, init_ts);
         crdt.meta.frame_rate = LwwRegister::new(project.frame_rate, init_ts);
         crdt.meta.mark_in_us = LwwRegister::new(project.timeline.mark_in_us, init_ts);
