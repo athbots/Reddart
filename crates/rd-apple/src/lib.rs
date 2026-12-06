@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 use rd_audio::clock::AudioClock;
 use rd_core::{Clip, CommandHistory, FrameRate, Project, TrackKind};
-use rd_ml::captions::{CaptionSegment, CaptionStyle, WordTiming, generate_caption_track};
+use rd_ml::captions::{CaptionStyle, generate_caption_track};
 use rd_ml::denoise::{AudioDenoiser, DenoiseConfig};
 use rd_ml::reframe::{AutoReframer, TargetAspect};
 use rd_render::quality::{GovernorConfig, QualityGovernor};
@@ -248,28 +248,26 @@ pub extern "C" fn reddart_string_free(ptr: *mut c_char) {
 #[unsafe(no_mangle)]
 pub extern "C" fn reddart_engine_generate_captions(engine: *mut AppleEngine) -> *mut c_char {
     if let Some(engine) = unsafe { engine.as_ref() } {
-        let segments = vec![CaptionSegment {
-            text: "Apple ProMotion 120Hz Editing".into(),
-            start_us: 200_000,
-            end_us: 2_500_000,
-            words: vec![
-                WordTiming {
-                    word: "Apple".into(),
-                    start_us: 200_000,
-                    end_us: 600_000,
-                },
-                WordTiming {
-                    word: "ProMotion".into(),
-                    start_us: 700_000,
-                    end_us: 1_400_000,
-                },
-                WordTiming {
-                    word: "Editing".into(),
-                    start_us: 1_500_000,
-                    end_us: 2_500_000,
-                },
-            ],
-        }];
+        let whisper_cfg = rd_ml::WhisperConfig::default();
+        let whisper = rd_ml::WhisperEngine::with_auto_discovered_model(whisper_cfg);
+
+        // Extract first available video/audio clip path from the Apple project timeline
+        let first_media_path = {
+            let proj = engine.project.lock();
+            proj.timeline
+                .tracks()
+                .iter()
+                .flat_map(|t| t.clips().iter())
+                .filter_map(|c| c.source_path().map(std::path::PathBuf::from))
+                .find(|p| p.exists())
+        };
+
+        let segments = if let Some(path) = first_media_path {
+            whisper.transcribe_media_file(&path).unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+
         let style = CaptionStyle::default();
         let (_tid, clips) = generate_caption_track(&segments, &style, "Subtitles (AI)");
         let count = clips.len();
@@ -280,10 +278,14 @@ pub extern "C" fn reddart_engine_generate_captions(engine: *mut AppleEngine) -> 
                 track.add_clip(clip);
             }
         }
+        let backend_label = match whisper.status() {
+            rd_ml::WhisperStatus::Ready { size, .. } => format!("whisper-local-{}", size.name()),
+            _ => "offline-vad-aligner".to_string(),
+        };
         let result_json = serde_json::json!({
             "status": "success",
             "captions_generated": count,
-            "engine": "whisper.cpp-quantized-apple-neural"
+            "engine": backend_label
         });
         if let Ok(c_str) = CString::new(result_json.to_string()) {
             return c_str.into_raw();

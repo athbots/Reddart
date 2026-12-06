@@ -8,6 +8,7 @@
 //! host runtime backends (FFmpeg `--enable-whisper`, `whisper-cli`, local Ollama).
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -15,13 +16,19 @@ use std::process::Command;
 /// Supported local neural model families.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LocalModelKind {
-    /// Quantized Whisper Tiny English (~44 MB GGML q5_1). Fast offline STT.
+    /// Quantized Whisper Tiny English (~32 MB GGML q5_1). Fast offline STT.
     WhisperTinyEn,
-    /// Quantized Whisper Base English (~78 MB GGML q5_1). Balanced offline STT.
+    /// Quantized Whisper Base English (~60 MB GGML q5_1). Balanced offline STT.
     WhisperBaseEn,
     /// Quantized Whisper Small Multilingual (~190 MB GGML q5_1). High-accuracy offline STT.
     WhisperSmall,
-    /// User-supplied custom GGML/ONNX model path.
+    /// ONNX neural portrait segmentation / matting model (`modnet.onnx`, `rmbg.onnx`).
+    OnnxMatting,
+    /// In-process quantized GGUF local AI Director reasoning LLM (`Qwen2.5-0.5B-Instruct Q4_K_M`).
+    LocalLlmQwen05B,
+    /// In-process quantized GGUF local AI Director reasoning LLM (`Qwen2.5-1.5B-Instruct Q4_K_M`).
+    LocalLlmQwen15B,
+    /// User-supplied custom GGML/ONNX/GGUF model path.
     Custom,
 }
 
@@ -37,11 +44,15 @@ pub struct LocalModelSpec {
     pub description: String,
 }
 
-/// Runtime availability summary for offline speech & vision backends.
+/// Runtime availability summary for offline speech, vision, and LLM reasoning backends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OfflineBackendStatus {
     pub models_dir: PathBuf,
     pub installed_whisper_models: Vec<PathBuf>,
+    pub installed_candle_whisper_dirs: Vec<PathBuf>,
+    pub installed_onnx_models: Vec<PathBuf>,
+    pub installed_gguf_models: Vec<PathBuf>,
+    pub embedded_onnx_cnn_ready: bool,
     pub ffmpeg_whisper_supported: bool,
     pub whisper_cli_available: bool,
     pub ollama_endpoint: Option<String>,
@@ -99,8 +110,42 @@ impl ModelManager {
         ]
     }
 
-    /// Scan `models_dir()` and common local paths for existing Whisper `.bin` model weights.
-    pub fn discover_whisper_models() -> Vec<PathBuf> {
+    /// Full commercial catalog covering local Whisper STT, ONNX matting, and in-process GGUF LLMs.
+    pub fn full_catalog() -> Vec<LocalModelSpec> {
+        let mut catalog = Self::whisper_catalog();
+        catalog.extend([
+            LocalModelSpec {
+                id: "qwen2.5-0.5b-instruct-q4_k_m".into(),
+                kind: LocalModelKind::LocalLlmQwen05B,
+                display_name: "Built-In AI Brain (Qwen2.5 0.5B Q4 GGUF, 398 MB)".into(),
+                filename: "qwen2.5-0.5b-instruct-q4_k_m.gguf".into(),
+                size_mb: 398,
+                download_url: "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf".into(),
+                description: "In-process 100% offline LLM reasoning engine (zero Ollama/server needed).".into(),
+            },
+            LocalModelSpec {
+                id: "qwen2.5-1.5b-instruct-q4_k_m".into(),
+                kind: LocalModelKind::LocalLlmQwen15B,
+                display_name: "Built-In AI Brain Pro (Qwen2.5 1.5B Q4 GGUF, 986 MB)".into(),
+                filename: "qwen2.5-1.5b-instruct-q4_k_m.gguf".into(),
+                size_mb: 986,
+                download_url: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf".into(),
+                description: "Higher-reasoning local GGUF director model for multi-step creative prompts.".into(),
+            },
+            LocalModelSpec {
+                id: "modnet-portrait-matting".into(),
+                kind: LocalModelKind::OnnxMatting,
+                display_name: "MODNet Portrait Matting ONNX (25 MB)".into(),
+                filename: "modnet-portrait.onnx".into(),
+                size_mb: 25,
+                download_url: "https://huggingface.co/onnx-community/modnet-webnn/resolve/main/onnx/model.onnx".into(),
+                description: "Neural foreground/hair segmentation model executed natively in tract-onnx.".into(),
+            },
+        ]);
+        catalog
+    }
+
+    fn scan_files_matching(exts: &[&str], contains: Option<&str>) -> Vec<PathBuf> {
         let mut found = Vec::new();
         let search_dirs = [
             Self::models_dir(),
@@ -113,11 +158,19 @@ impl ModelManager {
                     let path = entry.path();
                     if path.is_file()
                         && let Some(ext) = path.extension().and_then(|e| e.to_str())
-                        && ext.eq_ignore_ascii_case("bin")
-                        && let Some(name) = path.file_name().and_then(|n| n.to_str())
-                        && name.to_ascii_lowercase().contains("ggml")
+                        && exts.iter().any(|e| ext.eq_ignore_ascii_case(e))
                     {
-                        found.push(path);
+                        let matches_filter = match contains {
+                            Some(sub) => path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .map(|n| n.to_ascii_lowercase().contains(sub))
+                                .unwrap_or(false),
+                            None => true,
+                        };
+                        if matches_filter {
+                            found.push(path);
+                        }
                     }
                 }
             }
@@ -125,6 +178,106 @@ impl ModelManager {
         found.sort();
         found.dedup();
         found
+    }
+
+    /// Scan `models_dir()` and common local paths for existing Whisper `.bin` model weights.
+    pub fn discover_whisper_models() -> Vec<PathBuf> {
+        Self::scan_files_matching(&["bin"], Some("ggml"))
+    }
+
+    /// Scan `models_dir()` and local paths for installed `.onnx` models.
+    pub fn discover_onnx_models() -> Vec<PathBuf> {
+        Self::scan_files_matching(&["onnx"], None)
+    }
+
+    /// Scan `models_dir()` and local paths for installed quantized `.gguf` LLMs.
+    pub fn discover_gguf_models() -> Vec<PathBuf> {
+        Self::scan_files_matching(&["gguf"], None)
+    }
+
+    /// Scan `models_dir()` for in-process Candle Whisper directories (`config.json` + `tokenizer.json` + `model.safetensors`).
+    pub fn discover_candle_whisper_dirs() -> Vec<PathBuf> {
+        let mut found = Vec::new();
+        let search_dirs = [
+            Self::models_dir(),
+            PathBuf::from("models"),
+            PathBuf::from("assets/models"),
+        ];
+        for root in &search_dirs {
+            if let Ok(entries) = std::fs::read_dir(root) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if p.is_dir()
+                        && p.join("config.json").exists()
+                        && p.join("tokenizer.json").exists()
+                        && p.join("model.safetensors").exists()
+                    {
+                        found.push(p);
+                    }
+                }
+            }
+        }
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    /// Return the best installed external ONNX portrait matting model, if any.
+    pub fn best_installed_onnx_matting_model() -> Option<PathBuf> {
+        let models = Self::discover_onnx_models();
+        for hint in ["modnet", "rmbg", "matting", "portrait", "u2net"] {
+            if let Some(p) = models.iter().find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.to_ascii_lowercase().contains(hint))
+                    .unwrap_or(false)
+            }) {
+                return Some(p.clone());
+            }
+        }
+        None
+    }
+
+    /// Return the best installed quantized GGUF Director LLM model on disk, if any.
+    pub fn best_installed_gguf_model() -> Option<PathBuf> {
+        let models = Self::discover_gguf_models();
+        for hint in ["3b", "1.5b", "0.5b", "qwen"] {
+            if let Some(p) = models.iter().find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.to_ascii_lowercase().contains(hint))
+                    .unwrap_or(false)
+            }) {
+                return Some(p.clone());
+            }
+        }
+        models.into_iter().next()
+    }
+
+    /// Compute lowercase hex SHA-256 checksum for any local model file.
+    pub fn sha256_file(path: &Path) -> anyhow::Result<String> {
+        let mut file = std::fs::File::open(path)?;
+        let mut hasher = Sha256::new();
+        let mut buf = [0u8; 65536];
+        loop {
+            let n = file.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+        }
+        let digest = hasher.finalize();
+        let mut hex = String::with_capacity(64);
+        for b in digest {
+            hex.push_str(&format!("{:02x}", b));
+        }
+        Ok(hex)
+    }
+
+    /// Verify a downloaded or local file matches an expected SHA-256 hex digest.
+    pub fn verify_file_sha256(path: &Path, expected_hex: &str) -> anyhow::Result<bool> {
+        let actual = Self::sha256_file(path)?;
+        Ok(actual.eq_ignore_ascii_case(expected_hex.trim()))
     }
 
     /// Return the highest-quality Whisper GGML `.bin` model installed on disk, if any.
@@ -197,6 +350,11 @@ impl ModelManager {
         OfflineBackendStatus {
             models_dir: Self::models_dir(),
             installed_whisper_models: Self::discover_whisper_models(),
+            installed_candle_whisper_dirs: Self::discover_candle_whisper_dirs(),
+            installed_onnx_models: Self::discover_onnx_models(),
+            installed_gguf_models: Self::discover_gguf_models(),
+            embedded_onnx_cnn_ready:
+                crate::neural_runtime::EmbeddedPortraitMattingOnnx::global_session().is_ok(),
             ffmpeg_whisper_supported: Self::has_ffmpeg_whisper(),
             whisper_cli_available: Self::find_whisper_cli().is_some(),
             ollama_endpoint,
@@ -257,11 +415,19 @@ mod tests {
                 .iter()
                 .all(|m| m.download_url.starts_with("https://"))
         );
+
+        let full = ModelManager::full_catalog();
+        assert!(
+            full.iter()
+                .any(|m| m.kind == LocalModelKind::LocalLlmQwen05B)
+        );
+        assert!(full.iter().any(|m| m.kind == LocalModelKind::OnnxMatting));
     }
 
     #[test]
     fn test_backend_status_probe_runs_offline() {
         let status = ModelManager::probe_backend_status();
         assert!(!status.models_dir.as_os_str().is_empty());
+        assert!(status.embedded_onnx_cnn_ready);
     }
 }

@@ -747,6 +747,7 @@ impl Default for PortraitMattingConfig {
 pub struct PortraitMattingEngine {
     config: PortraitMattingConfig,
     guided_filter: GuidedFilter,
+    external_onnx: Option<crate::neural_runtime::OnnxSession>,
     previous_mask: Option<Vec<f32>>,
     previous_motion_grid: Option<Vec<f32>>,
 }
@@ -755,9 +756,12 @@ impl PortraitMattingEngine {
     pub fn new(config: PortraitMattingConfig) -> Self {
         let guided_filter =
             GuidedFilter::new(config.guided_filter_radius, config.guided_filter_eps);
+        let external_onnx = crate::models::ModelManager::best_installed_onnx_matting_model()
+            .and_then(|p| crate::neural_runtime::OnnxSession::from_path(p).ok());
         Self {
             config,
             guided_filter,
+            external_onnx,
             previous_mask: None,
             previous_motion_grid: None,
         }
@@ -810,57 +814,71 @@ impl PortraitMattingEngine {
         let n = w * h;
 
         let mut guide = vec![0.0_f32; n];
-        let mut coarse_prob = vec![0.0_f32; n];
+        for (i, lum) in guide.iter_mut().enumerate() {
+            let px_idx = i * 4;
+            let r = rgba[px_idx] as f32 / 255.0;
+            let g = rgba[px_idx + 1] as f32 / 255.0;
+            let b = rgba[px_idx + 2] as f32 / 255.0;
+            *lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
 
-        let center_x = w as f32 * 0.5;
-        let center_y = h as f32 * 0.5;
-        let max_dist = (center_x * center_x + center_y * center_y).sqrt().max(1.0);
-
-        for y in 0..h {
-            let row = y * w;
-            let dy = y as f32 - center_y;
-
-            for x in 0..w {
-                let idx = row + x;
-                let px_idx = idx * 4;
-
-                let r = rgba[px_idx] as f32 / 255.0;
-                let g = rgba[px_idx + 1] as f32 / 255.0;
-                let b = rgba[px_idx + 2] as f32 / 255.0;
-
-                // ITU-R BT.709 Luminance
-                let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                guide[idx] = lum;
-
-                // Skin locus detection in YCbCr space
-                let cb = -0.168736 * r - 0.331264 * g + 0.5 * b + 0.5;
-                let cr = 0.5 * r - 0.418688 * g - 0.081312 * b + 0.5;
-                let chroma_dist = ((cb - 0.5) * (cb - 0.5) + (cr - 0.5) * (cr - 0.5)).sqrt();
-                let is_skin = chroma_dist > 0.035
-                    && (0.32..=0.49).contains(&cb)
-                    && (0.52..=0.75).contains(&cr);
-
-                // Centrality prior
-                let dx = x as f32 - center_x;
-                let dist = (dx * dx + dy * dy).sqrt() / max_dist;
-                let center_weight = (1.0 - dist * 0.85).clamp(0.0, 1.0);
-
-                let mut prob = center_weight * 0.4;
-                if is_skin {
-                    prob += 0.55;
+        // Primary Neural ONNX inference pass via `tract-onnx` (external MODNet/RMBG or built-in CNN)
+        let mut coarse_mask = if let Ok((pw, ph, probs)) =
+            crate::neural_runtime::EmbeddedPortraitMattingOnnx::predict_alpha_probs(
+                rgba,
+                width,
+                height,
+                self.external_onnx.as_ref(),
+            ) {
+            let upsampled =
+                crate::neural_runtime::EmbeddedPortraitMattingOnnx::upsample_probs_to_mask(
+                    &probs, pw, ph, width, height,
+                );
+            let mut m = SegmentationMask::new(width, height, 0);
+            for (u, alpha) in upsampled.alpha_bytes.iter().zip(&mut m.alpha_bytes) {
+                if (*u as f32 / 255.0) >= self.config.threshold {
+                    *alpha = 255;
                 }
-
-                coarse_prob[idx] = prob.clamp(0.0, 1.0);
             }
-        }
-
-        // Build coarse mask
-        let mut coarse_mask = SegmentationMask::new(width, height, 0);
-        for (prob, alpha) in coarse_prob.iter().zip(&mut coarse_mask.alpha_bytes) {
-            if *prob >= self.config.threshold {
-                *alpha = 255;
+            m
+        } else {
+            let mut coarse_prob = vec![0.0_f32; n];
+            let center_x = w as f32 * 0.5;
+            let center_y = h as f32 * 0.5;
+            let max_dist = (center_x * center_x + center_y * center_y).sqrt().max(1.0);
+            for y in 0..h {
+                let row = y * w;
+                let dy = y as f32 - center_y;
+                for x in 0..w {
+                    let idx = row + x;
+                    let px_idx = idx * 4;
+                    let r = rgba[px_idx] as f32 / 255.0;
+                    let g = rgba[px_idx + 1] as f32 / 255.0;
+                    let b = rgba[px_idx + 2] as f32 / 255.0;
+                    let cb = -0.168736 * r - 0.331264 * g + 0.5 * b + 0.5;
+                    let cr = 0.5 * r - 0.418688 * g - 0.081312 * b + 0.5;
+                    let chroma_dist = ((cb - 0.5) * (cb - 0.5) + (cr - 0.5) * (cr - 0.5)).sqrt();
+                    let is_skin = chroma_dist > 0.035
+                        && (0.32..=0.49).contains(&cb)
+                        && (0.52..=0.75).contains(&cr);
+                    let dx = x as f32 - center_x;
+                    let dist = (dx * dx + dy * dy).sqrt() / max_dist;
+                    let center_weight = (1.0 - dist * 0.85).clamp(0.0, 1.0);
+                    let mut prob = center_weight * 0.4;
+                    if is_skin {
+                        prob += 0.55;
+                    }
+                    coarse_prob[idx] = prob.clamp(0.0, 1.0);
+                }
             }
-        }
+            let mut m = SegmentationMask::new(width, height, 0);
+            for (prob, alpha) in coarse_prob.iter().zip(&mut m.alpha_bytes) {
+                if *prob >= self.config.threshold {
+                    *alpha = 255;
+                }
+            }
+            m
+        };
 
         // Edge choke
         if self.config.edge_choke < 0 {

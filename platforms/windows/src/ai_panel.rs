@@ -101,6 +101,10 @@ impl Default for AiStudioState {
         let backend_status = OfflineBackendStatus {
             models_dir: ModelManager::models_dir(),
             installed_whisper_models: ModelManager::discover_whisper_models(),
+            installed_candle_whisper_dirs: ModelManager::discover_candle_whisper_dirs(),
+            installed_onnx_models: ModelManager::discover_onnx_models(),
+            installed_gguf_models: ModelManager::discover_gguf_models(),
+            embedded_onnx_cnn_ready: true,
             ffmpeg_whisper_supported: false,
             whisper_cli_available: false,
             ollama_endpoint: None,
