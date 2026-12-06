@@ -1,3 +1,3 @@
 # Reddart Video Editor v1.5.0 - Release Checksums
-af1d2d9a9aa7adebe96f6c1f9ecde7a698066ab00bf28945ce35e0e26a8bcecb  Reddart-v1.5.0-Windows-x86_64.zip
+daa0bd5c61940dc1fc3b2811ec4e22e68c9c83667045425039b12ce1ed6e63bc  Reddart-v1.5.0-Windows-x86_64.zip
 f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704  Reddart.exe

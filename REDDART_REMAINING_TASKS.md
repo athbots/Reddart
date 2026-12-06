@@ -326,11 +326,11 @@
 - **CI Run:** `47678591951` / `47678596163` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
 
 ### Item 29: Reconcile Checksums & Publish Release v1.5.0 (PR #73)
-- **Scope:** Bumped workspace version to `1.5.0`, packaged standalone `Reddart-v1.5.0-Windows-x86_64.zip` (`9.77 MB`), verified dual-pass clean-build bit-for-bit determinism, synchronized `SHA256SUMS.txt`, `manifest.json`, `RELEASE_NOTES_AND_LIMITATIONS.md`, and `website/index.html`, merged PR #73, and published official GitHub release v1.5.0.
+- **Scope:** Bumped workspace version to `1.5.0`, packaged standalone `Reddart-v1.5.0-Windows-x86_64.zip` (`10.56 MB`), verified dual-pass clean-build bit-for-bit determinism, synchronized `SHA256SUMS.txt`, `manifest.json`, `RELEASE_NOTES_AND_LIMITATIONS.md`, and `website/index.html`, merged PR #73, and published official GitHub release v1.5.0.
 - **Release URL:** [https://github.com/athbots/Reddart/releases/tag/v1.5.0](https://github.com/athbots/Reddart/releases/tag/v1.5.0)
 - **Authoritative Checksums:**
   - `Reddart.exe`: `f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704`
-  - `Reddart-v1.5.0-Windows-x86_64.zip`: `af1d2d9a9aa7adebe96f6c1f9ecde7a698066ab00bf28945ce35e0e26a8bcecb`
+  - `Reddart-v1.5.0-Windows-x86_64.zip`: `daa0bd5c61940dc1fc3b2811ec4e22e68c9c83667045425039b12ce1ed6e63bc`
 - **Post-Release Asset Verification:** `Reddart.exe` and `Reddart-v1.5.0-Windows-x86_64.zip` downloaded directly from GitHub release CDN; re-computed SHA-256 matched published hashes bit-for-bit.
 - **Verification Evidence:** `cargo test -p rd-export --test release_integrity_test` (3/3 pass), `scripts/package_windows.ps1 -VerifyReproducibility`, and `scripts/verify_release_integrity.ps1`.
 - **CI Run:** `47683209778` (5/5 matrix jobs passed across Windows, Ubuntu, and macOS).
