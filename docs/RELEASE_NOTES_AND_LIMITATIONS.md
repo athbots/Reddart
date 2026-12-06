@@ -1,45 +1,38 @@
-# Reddart v1.4.0 Production Release: On-Device AI Creative Suite & Neural Processing
+# Reddart v1.5.0 Production Release: Phase V Studio Ecosystem, Offline AI Director & Real-Time CRDT Collaboration
 
-**Release Tag:** `v1.4.0`  
-**Distribution Archive:** `Reddart-v1.4.0-Windows-x86_64.zip`  
-**Binary Checksum (SHA-256):** `8eead1787a5cfcc54e7e5552b85a7fe5d136e56fd023a6c17bff3287a44ad692`  
-**Archive Checksum (SHA-256):** `4118b1d65ce0b8dc046b2b0d4ff9cc7302f2cb213dd40851eaeed95d6350cf1b`  
+**Release Tag:** `v1.5.0`  
+**Distribution Archive:** `Reddart-v1.5.0-Windows-x86_64.zip`  
+**Binary Checksum (SHA-256):** `f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704`  
+**Archive Checksum (SHA-256):** `af1d2d9a9aa7adebe96f6c1f9ecde7a698066ab00bf28945ce35e0e26a8bcecb`  
 **MSRV:** Rust 1.85.0 (2024 Edition)  
 
 ---
 
 ## 1. Verified Production Capabilities
 
-Reddart v1.4.0 introduces the complete Phase IV On-Device AI Creative Suite, embedding four state-of-the-art neural and acoustic processing engines directly into the timeline with zero external cloud dependencies, zero latency, and complete privacy:
+Reddart v1.5.0 completes all Phase V architectural milestones and ships the industry's first standalone 100% offline & optional BYOK autonomous AI Video Director alongside decentralized CRDT multi-user editing:
 
-### AI Neural Speech-to-Text, Voice Activity Detection & Subtitle Track Generator
-- **80-Channel Log-Mel Filterbank:** High-fidelity speech spectrogram analysis extracting calibrated energy distributions across the human vocal range.
-- **Adaptive Voice Activity Detection (VAD):** Noise-floor tracking with dynamic acoustic thresholding and a 300 ms consonant hangover envelope to eliminate word truncation.
-- **Acoustic Script Forced Alignment:** Automated word- and syllable-level dynamic time-warping alignment between pre-existing scripts and speech audio tracks.
-- **GPU SDF Vector Typography:** Resolution-independent Signed Distance Field font rendering with subpixel anti-aliasing, adjustable tracking, line leading, outlines, and drop shadows.
-- **Standardized Subtitle Interop:** Bit-for-bit validated round-trip import and export for SubRip (`.srt`) and WebVTT (`.vtt`) format standards with timeline synchronization.
+### 100% Offline & BYOK Hybrid AI Video Director (`rd-agent` + `rd-ml`)
+- **Zero-Cloud Offline Editing (`AiBackend::OfflineBuiltIn`):** Multimodal offline analyzer extracts silence gaps, speech regions, scene cuts, audio beat/transient onsets, Shi-Tomasi/Lucas-Kanade/RANSAC camera shake scores, color exposure/white-balance diagnostics, and multi-signal highlight rankings locally.
+- **Local Speech-to-Text & Transcript Cutter:** Zero-cloud GGML Whisper discovery in `~/.reddart/models/`, FFmpeg `whisper` filter & `whisper-cli` JSON decoding, energy-VAD fallback, filler-word detection, and one-click transcript segment ripple cutting.
+- **Optional BYOK External Model Support:** Connect Local Ollama, Google Gemini, OpenAI / OpenAI-compatible endpoints, or Anthropic Claude with user-supplied API keys — falling back transparently to the Offline Built-in Director whenever unreachable.
+- **Simulation-Verified Compound Execution:** Every AI edit plan validates against a cloned timeline and executes right-to-left as a single WAL-journaled `Command::Compound` (`Ctrl+Z` undoable).
 
-### Neural Portrait Matting, Edge-Preserving Guided Filter & Virtual Green Screen
-- **$O(1)$ Constant-Time Guided Image Filtering:** He et al. integral box-filter formulation with luminance and 3-channel RGB color guides, producing crisp sub-pixel alpha boundaries around fine hair and transparent fabrics.
-- **Morphological Trimap Refinement:** 3-level definite-foreground, definite-background, and transition zone classification with configurable erosion and dilation kernels.
-- **Advanced Chromatic Despill & Light Wrap:** Multi-mode color spill suppression (Green, Blue, Adaptive) with ambient light bounce synthesis to eliminate halo artifacts.
-- **Temporal Stability & Bokeh Defocus:** Motion-adaptive inter-frame smoothing preventing temporal flutter, coupled with multi-tap bokeh background defocus blur, desaturation, and custom plate replacement.
+### Sandboxed WebAssembly (Wasm / WASI) Plugin Engine (Milestone 25)
+- **Bounds-Checked Pure-Rust VM:** 64 KiB linear memory pages up to 16 MiB, 50M gas execution ceiling, declarative `plugin.json` manifests, built-in `chromatic_aberration`, `crt_scanlines`, and `vignette_pulse` procedural/effect plugins, and live compositor/export parity.
 
-### AI Video Stabilization, Kalman Trajectory Smoothing & Dynamic Margin Deshaking
-- **Shi-Tomasi Minimum Eigenvalue Tracking:** Spatial grid bucketing ensuring uniform feature distribution across the frame, tracking prominent corners under high motion.
-- **Bidirectional Lucas-Kanade Optical Flow:** Subpixel feature tracking with forward-backward cross-validation rejecting occlusion artifacts.
-- **RANSAC 2D Similarity Estimation:** Robust transform estimation ($dx, dy, d\theta, ds$) filtering out localized subject movement and camera parallax.
-- **Kinematic Kalman Filtering & Zero-Phase RTS Smoothing:** State-space filtering followed by non-causal Rauch-Tung-Striebel backward pass achieving $\ge 12\text{ dB}$ camera shake reduction without delay.
-- **Dynamic Margin Auto-Crop & 5-Mode Border Synthesis:** Velocity-proportional margin expansion with GPU border synthesis modes (`AutoCrop`, `Mirror`, `Replicate`, `BlurredMargin`, `Transparent`).
+### 3D Ambisonics Spatial Audio Engine & Binaural HRTF (Milestone 26)
+- **Higher-Order Ambisonics (Up to 3rd Order / 16 Channels):** ACN channel ordering with verified N3D orthonormality, bidirectional SN3D (AmbiX / YouTube 360), N3D, and FuMa normalization converters, Woodworth-Schlosser binaural HRTF monitoring, 3D Euler soundfield rotator, 7.1.4 immersive speaker bed decoding, and Spatial Audio export presets.
 
-### Neural Audio Denoising, STFT Wiener Spectral Subtraction & Mains De-humming
-- **Princen-Bradley COLA STFT Filterbank:** 512-point STFT with periodic square-root Hann window satisfying the Constant Overlap-Add condition ($w^2[n] + w^2[n+N/2] \equiv 1.0$) for bit-for-bit perfect reconstruction under unity gain (error $< 10^{-5}$).
-- **Ephraim-Malah Decision-Directed (DD) Wiener Filtering:** Recursive a-priori / a-posteriori SNR estimation with Berouti musical noise suppression floor to preserve voice warmness.
-- **Rainer Martin Minimum Statistics Noise Tracking:** Continuous background noise PSD estimation across subwindows with bias compensation without requiring dedicated silence profiling.
-- **Cascaded 4-Harmonic Mains Hum Notch Filters:** Direct Form II Transposed biquad cascade attenuating 50 Hz EU and 60 Hz US fundamental frequencies and harmonics by $\ge 30\text{ dB}$ while preserving vocal formants ($< 0.1\text{ dB}$ loss at 1 kHz).
-- **Goertzel Automatic Hum Detection:** Discrete Goertzel frequency estimation with sideband ratio and total energy fraction constraints, automatically toggling hum suppression modes.
-- **Transient-Preserving Onset Gating:** High-frequency spectral flux detector safeguarding plosives and consonant attacks ($/p/, /t/, /k/$).
-- **Studio Audio Plugin Integration:** Complete `NeuralAudioDenoiserPlugin` implementing `rd_audio::plugin::AudioPlugin` for real-time mixer insert routing and JSON state persistence.
+### Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs (Milestone 27)
+- **Broadcast Intermediate Fidelity:** All 6 Apple ProRes profiles (Proxy, LT, Standard, HQ, 4444, 4444 XQ) and all 5 Avid DNxHR profiles (LB, SQ, HQ, HQX, 444) across 8-bit, 10-bit, and 12-bit 4:2:2 / 4:4:4 planar YUV color transforms (`BT.709` / `BT.2020`), uncompressed 24-bit `pcm_s24le` audio, and `.mov` / OP-1a `.mxf` containers.
+
+### Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync (Milestone 28)
+- **Decentralized Conflict-Free Sync (`rd-core::crdt` + `rd-collab`):** Hybrid Logical Clocks (`HlcTimestamp`), arbitrary-precision base-62 `FractionalIndex` track ordering, field-level `LwwRegister` convergence, resurrection-safe tombstones, `.reddart-crdt` CRC32 append-only delta WAL with torn-write recovery, serverless `reddart-p2p://offer/...` WebRTC SDP/ICE invite codes, non-blocking localhost/LAN `TcpP2pTransport` sockets, and Studio `LIVE SYNC` live peer cursors.
+
+### Full Phase I–IV Creative Foundation Preserved
+- **Phase IV AI Creative Suite:** On-device Log-Mel VAD + SubRip/WebVTT Subtitles, $O(1)$ Guided Filter Neural Portrait Matting & Virtual Green Screen, Kalman/RTS Video Stabilization, and Princen-Bradley STFT Wiener Neural Audio Denoising.
+- **Phase I–III Core Engine:** Direct3D 12 / Vulkan DAG render compiler, 48 kHz WASAPI low-latency audio engine, Multi-GPU NVLink rendering, VST3/AU audio plugin hosting, AV1/HEVC hardware export, Optical Flow retiming, Nested Sequences, HDR/ACES color pipeline, and CRC32 WAL crash recovery.
 
 ---
 

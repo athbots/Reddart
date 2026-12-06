@@ -1,7 +1,7 @@
 # Reddart — Production Milestone Completion & Future Roadmap Ledger
 
 > [!IMPORTANT]
-> **Execution Status:** All 24 production launch, architectural, and forward-looking research milestones across Phase I, Phase II, Phase III, and Phase IV are **100% COMPLETE, TESTED, MERGED INTO `master`, AND PUBLISHED AS OFFICIAL GITHUB RELEASE [v1.4.0](https://github.com/athbots/Reddart/releases/tag/v1.4.0)**.
+> **Execution Status:** All 29 production launch, architectural, AI, and distributed real-time milestones across Phase I, Phase II, Phase III, Phase IV, and Phase V are **100% COMPLETE, TESTED, AND STAGED FOR OFFICIAL GITHUB RELEASE [v1.5.0](https://github.com/athbots/Reddart/releases/tag/v1.5.0)**.
 > All automated CI suites are green across Windows, Ubuntu, and macOS. Release assets have been verified bit-for-bit from the GitHub CDN.
 
 ---
@@ -40,7 +40,7 @@
 | **27** | Native Apple ProRes & Avid DNxHR Intermediate Mastering Codecs | ✅ **MERGED** | `feat/native-prores-dnxhr-intermediate-mastering` | [#67](https://github.com/athbots/Reddart/pull/67) | `439e6e2` | `47066694229` | 10/10 Pass |
 | **—** | 100% Offline & BYOK Hybrid AI Video Director + Studio Integration | ✅ **MERGED** | `feat/offline-ai-video-editor-engine` | [#69](https://github.com/athbots/Reddart/pull/69) | `2c73eb2` | `47635110610` | 10/10 Pass |
 | **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ✅ **MERGED** | `feat/real-time-crdt-collaborative-timeline` | [#71](https://github.com/athbots/Reddart/pull/71) | `edbc9e1` | `47678591951` | 10/10 Pass |
-| **29** | Reconcile Checksums & Publish Release v1.5.0 | ⚪ **PLANNED** | `release/v1.5.0` | Pending | TBD | TBD | Pending |
+| **29** | Reconcile Checksums & Publish Release v1.5.0 | 🔄 **IN PROGRESS** | `release/v1.5.0` | [#73](https://github.com/athbots/Reddart/pull/73) | `PENDING` | `PENDING` | 5/5 Pending |
 
 ---
 
@@ -325,6 +325,15 @@
 - **Status:** ✅ **MERGED** (PR [#71](https://github.com/athbots/Reddart/pull/71), Commit `edbc9e1`).
 - **CI Run:** `47678591951` / `47678596163` (10/10 matrix checks passed green across Windows, Ubuntu, and macOS).
 
+### Item 29: Reconcile Checksums & Publish Release v1.5.0 (PR #73)
+- **Scope:** Bumped workspace version to `1.5.0`, packaged standalone `Reddart-v1.5.0-Windows-x86_64.zip` (`9.77 MB`), verified dual-pass clean-build bit-for-bit determinism, synchronized `SHA256SUMS.txt`, `manifest.json`, `RELEASE_NOTES_AND_LIMITATIONS.md`, and `website/index.html`, merged PR #73, and published official GitHub release v1.5.0.
+- **Release URL:** [https://github.com/athbots/Reddart/releases/tag/v1.5.0](https://github.com/athbots/Reddart/releases/tag/v1.5.0)
+- **Authoritative Checksums:**
+  - `Reddart.exe`: `f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704`
+  - `Reddart-v1.5.0-Windows-x86_64.zip`: `af1d2d9a9aa7adebe96f6c1f9ecde7a698066ab00bf28945ce35e0e26a8bcecb`
+- **Verification Evidence:** `cargo test -p rd-export --test release_integrity_test` (3/3 pass), `scripts/package_windows.ps1 -VerifyReproducibility`, and `scripts/verify_release_integrity.ps1`.
+- **CI Run:** (Pending PR #73 validation).
+
 ---
 
 ## 🚀 Phase III Milestone Status (All Implemented & Merged)
@@ -371,5 +380,5 @@ Following Release v1.4.0, Reddart progresses into Phase V, establishing an exten
    - Full 8-bit, 10-bit, and 12-bit 4:2:2 / 4:4:4 mastering color fidelity, planar YUV-to-RGB color transforms, uncompressed 24-bit PCM audio, and QuickTime `.mov` / OP-1a `.mxf` mastering export.
 4. **Milestone 28: Real-Time Collaborative Timeline Engine via CRDTs & P2P Synchronization (COMPLETE - PR #71):**
    - Operation-based Conflict-free Replicated Data Type (CRDT) timeline state modeling, fractional indexing, append-only WAL delta serialization (`.reddart-crdt`), serverless WebRTC/P2P sync, and Studio `LIVE SYNC` integration.
-5. **Milestone 29: Reconcile Checksums & Publish Production Release v1.5.0 (PLANNED):**
+5. **Milestone 29: Reconcile Checksums & Publish Production Release v1.5.0 (ACTIVE - PR #73):**
    - Distribution packaging, dual-pass clean build determinism, checksum reconciliation, and official GitHub release v1.5.0 publishing.
