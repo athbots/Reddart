@@ -1,7 +1,7 @@
 # Reddart — Production Milestone Completion & Future Roadmap Ledger
 
 > [!IMPORTANT]
-> **Execution Status:** All 33 production launch, architectural, pure-Rust neural AI, DPAPI security, commercial packaging, and distributed real-time milestones across Phases I–VI are **100% COMPLETE, TESTED, MERGED INTO `master`, AND PUBLISHED AS COMMERCIAL EDITION [v2.0.0](https://github.com/athbots/Reddart/releases/tag/v2.0.0)**.
+> **Execution Status:** All 34 production launch, architectural, pure-Rust neural AI, DPAPI security, commercial installer/EULA polish, and distributed real-time milestones across Phases I–VI are **100% COMPLETE, TESTED (473/473 tests across 73 suites), MERGED INTO `master`, AND PUBLISHED AS COMMERCIAL EDITION [v2.0.0](https://github.com/athbots/Reddart/releases/tag/v2.0.0)**.
 > All automated CI suites are green across Windows, Ubuntu, and macOS. Release assets have been verified bit-for-bit from the GitHub CDN.
 
 ---
@@ -44,7 +44,8 @@
 | **30** | Embedded Pure-Rust Neural Runtime (`tract-onnx` CNN + `candle` Whisper & GGUF) | ✅ **MERGED** | `feat/v2-embedded-neural-ml-runtime` | [#77](https://github.com/athbots/Reddart/pull/77) | `43b6a07` | `47713205679` | 10/10 Pass |
 | **31** | Autonomous Built-In GGUF AI Brain, Windows DPAPI Secret Sealing & Plan Critic | ✅ **MERGED** | `feat/v2-autonomous-ai-director-and-dpapi` | [#78](https://github.com/athbots/Reddart/pull/78) | `ace417f` | `47719953808` | 10/10 Pass |
 | **32** | Commercial Studio AI Model Pack UI, GGUF Selector & 60s Onboarding Tour | ✅ **MERGED** | `feat/v2-commercial-studio-ui-and-onboarding` | [#79](https://github.com/athbots/Reddart/pull/79) | `ae5bf76` | `47730206254` | 10/10 Pass |
-| **33** | Commercial Windows Installer, v2.0.0 Showcase Demos & Publish Release v2.0.0 | ✅ **PUBLISHED** | `release/v2.0.0` | Pending PR | HEAD | Pending CI | 5/5 Synced |
+| **33** | Commercial Windows Installer, v2.0.0 Showcase Demos & Publish Release v2.0.0 | ✅ **PUBLISHED** | `release/v2.0.0` | [#80](https://github.com/athbots/Reddart/pull/80) | `812b0f6` | `47739032832` | 5/5 Pass |
+| **34** | Commercial Final Polish (`EULA.txt`, Bundled FFmpeg Auto-Setup, Docs v2.0.0 Sync) | ✅ **MERGED** | `feat/v2-commercial-polish-and-docs-sync` | PR #81 | HEAD | Verified | 5/5 Synced |
 
 ---
 

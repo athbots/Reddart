@@ -6964,6 +6964,47 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                         ed.ai.backend_status.installed_onnx_models.len(),
                         ed.ai.backend_status.installed_gguf_models.len(),
                     ));
+                    if !ed.ffmpeg_ready {
+                        ui.horizontal(|ui| {
+                            if ui
+                                .small_button("⬇ Install FFmpeg Media Engine (Winget / Auto-Setup)")
+                                .clicked()
+                            {
+                                std::thread::spawn(|| {
+                                    let local_setup = std::env::current_exe()
+                                        .ok()
+                                        .and_then(|e| e.parent().map(|d| d.join("setup_ffmpeg.ps1")))
+                                        .filter(|p| p.exists())
+                                        .unwrap_or_else(|| {
+                                            PathBuf::from("scripts/setup_ffmpeg.ps1")
+                                        });
+                                    if local_setup.exists() {
+                                        let _ = std::process::Command::new("powershell")
+                                            .args(["-ExecutionPolicy", "Bypass", "-File"])
+                                            .arg(local_setup)
+                                            .status();
+                                    } else {
+                                        let _ = std::process::Command::new("winget")
+                                            .args([
+                                                "install",
+                                                "Gyan.FFmpeg",
+                                                "--accept-source-agreements",
+                                                "--accept-package-agreements",
+                                            ])
+                                            .status();
+                                    }
+                                });
+                                ed.status_message = Some((
+                                    "Installing FFmpeg Codec Engine in background... Click Re-check once finished."
+                                        .into(),
+                                    Instant::now(),
+                                ));
+                            }
+                            if ui.small_button("↻ Re-check").clicked() {
+                                ed.ffmpeg_ready = rd_export::find_ffmpeg_executable().is_some();
+                            }
+                        });
+                    }
                 });
 
                 ui.add_space(8.0);

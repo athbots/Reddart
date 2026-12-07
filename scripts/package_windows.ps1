@@ -97,6 +97,8 @@ function Stage-DistributionPackage ($StagingPath, $BinaryPath = $TargetRelease) 
     Copy-Item (Join-Path $RootDir "LICENSE") -Destination $StagingPath -Force
     Copy-Item (Join-Path $RootDir "LICENSE-MIT") -Destination $StagingPath -Force
     Copy-Item (Join-Path $RootDir "LICENSE-APACHE") -Destination $StagingPath -Force
+    Copy-Item (Join-Path $RootDir "EULA.txt") -Destination $StagingPath -Force
+    Copy-Item (Join-Path $RootDir "scripts\setup_ffmpeg.ps1") -Destination (Join-Path $StagingPath "setup_ffmpeg.ps1") -Force
     Copy-Item (Join-Path $RootDir "ready_to_use\windows\register_file_association.bat") -Destination $StagingPath -Force
     Copy-Item (Join-Path $RootDir "ready_to_use\windows\unregister_file_association.bat") -Destination $StagingPath -Force
     Copy-Item (Join-Path $RootDir "ready_to_use\windows\install_reddart.ps1") -Destination $StagingPath -Force

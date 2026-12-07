@@ -2,8 +2,8 @@
 
 **Release Tag:** `v2.0.0`  
 **Distribution Archive:** `Reddart-v2.0.0-Windows-x86_64.zip`  
-**Binary Checksum (SHA-256):** `e4e4eaee655e529f473a73db7932f35a21e33f2277cd887af2287af03ad4a5d7`  
-**Archive Checksum (SHA-256):** `8b79b5c734eeffef0a2d1241c6ba74e8734b85d7d7aa95a8993635cddef3154e`  
+**Binary Checksum (SHA-256):** `f1f45a4f4e6dc67b1a58ac2c96b413be967842067b65310c3fa6b1a7667b3b03`  
+**Archive Checksum (SHA-256):** `f0612fa02dc91dddcbb3cfdbc065343ad9476b0636d9670d71b570b6efc80a1e`  
 **MSRV:** Rust 1.85.0 (2024 Edition)  
 
 ---
@@ -14,9 +14,9 @@ Reddart v2.0.0 upgrades the AI stack to true in-process pure-Rust neural executi
 
 ### Embedded Pure-Rust Neural Inference (`rd-ml` + `tract-onnx` + `candle`)
 - **Zero-Download ONNX Portrait Matting CNN (`EmbeddedPortraitMattingOnnx`):** Built-in 2-layer ONNX Opset-13 Convolutional Neural Network compiled & executed natively via `tract-onnx` with $O(1)$ Guided Image Filter refinement, plus plug-and-play external `.onnx` model support (MODNet / RMBG).
-- **In-Process Candle Whisper & GGUF Reasoning Engine:** Embedded HuggingFace `candle` runtime running both local Whisper Safetensors ASR and quantized Qwen2 / Qwen2.5 `.gguf` local LLMs (`AiBackend::BuiltInLocalLlm`) directly inside the desktop binary via embedded GGUF BPE tokenization â€” no Ollama server or external C++ runtime required.
+- **In-Process Candle Whisper & GGUF Reasoning Engine:** Embedded HuggingFace `candle` runtime running both local Whisper Safetensors ASR and quantized Qwen2 / Qwen2.5 `.gguf` local LLMs (`AiBackend::BuiltInLocalLlm`) directly inside the desktop binary via embedded GGUF BPE tokenization Ã¢â‚¬â€ no Ollama server or external C++ runtime required.
 - **Zero-Cloud Offline Editing (`AiBackend::OfflineBuiltIn` + `DirectorConversationMemory`):** Multi-turn conversational context, signal-driven highlight/silence/beat/stabilization/color planning, and an automated Plan Critic & Verifier (`verify_and_critic_plan`).
-- **Windows DPAPI Secret Sealing (`rd-agent::secrets`):** Optional third-party API keys (`GoogleGemini`, `OpenAiCompatible`, `AnthropicClaude`) are encrypted at rest via `CryptProtectData` bound to the local Windows user profile and masked (`AIzâ€¢â€¢â€¢â€¢3456`) in Studio UI telemetry.
+- **Windows DPAPI Secret Sealing (`rd-agent::secrets`):** Optional third-party API keys (`GoogleGemini`, `OpenAiCompatible`, `AnthropicClaude`) are encrypted at rest via `CryptProtectData` bound to the local Windows user profile and masked (`AIzÃ¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢3456`) in Studio UI telemetry.
 - **Commercial Onboarding & Installer Suite:** Interactive first-run 60-Second AI Welcome Tour, Offline Neural Model Pack Manager, Privacy/EULA dialog, Inno Setup `installer/Reddart_Setup.iss`, and zero-dependency desktop installer/uninstaller scripts (`install_reddart.ps1` / `uninstall_reddart.ps1`).
 - **Simulation-Verified Compound Execution:** Every AI edit plan validates against a cloned timeline and executes right-to-left as a single WAL-journaled `Command::Compound` (`Ctrl+Z` undoable).
 
@@ -32,9 +32,9 @@ Reddart v2.0.0 upgrades the AI stack to true in-process pure-Rust neural executi
 ### Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync (Milestone 28)
 - **Decentralized Conflict-Free Sync (`rd-core::crdt` + `rd-collab`):** Hybrid Logical Clocks (`HlcTimestamp`), arbitrary-precision base-62 `FractionalIndex` track ordering, field-level `LwwRegister` convergence, resurrection-safe tombstones, `.reddart-crdt` CRC32 append-only delta WAL with torn-write recovery, serverless `reddart-p2p://offer/...` WebRTC SDP/ICE invite codes, non-blocking localhost/LAN `TcpP2pTransport` sockets, and Studio `LIVE SYNC` live peer cursors.
 
-### Full Phase Iâ€“IV Creative Foundation Preserved
+### Full Phase IÃ¢â‚¬â€œIV Creative Foundation Preserved
 - **Phase IV AI Creative Suite:** On-device Log-Mel VAD + SubRip/WebVTT Subtitles, $O(1)$ Guided Filter Neural Portrait Matting & Virtual Green Screen, Kalman/RTS Video Stabilization, and Princen-Bradley STFT Wiener Neural Audio Denoising.
-- **Phase Iâ€“III Core Engine:** Direct3D 12 / Vulkan DAG render compiler, 48 kHz WASAPI low-latency audio engine, Multi-GPU NVLink rendering, VST3/AU audio plugin hosting, AV1/HEVC hardware export, Optical Flow retiming, Nested Sequences, HDR/ACES color pipeline, and CRC32 WAL crash recovery.
+- **Phase IÃ¢â‚¬â€œIII Core Engine:** Direct3D 12 / Vulkan DAG render compiler, 48 kHz WASAPI low-latency audio engine, Multi-GPU NVLink rendering, VST3/AU audio plugin hosting, AV1/HEVC hardware export, Optical Flow retiming, Nested Sequences, HDR/ACES color pipeline, and CRC32 WAL crash recovery.
 
 ---
 

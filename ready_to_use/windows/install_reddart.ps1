@@ -35,6 +35,8 @@ $FilesToCopy = @(
     "LICENSE",
     "LICENSE-MIT",
     "LICENSE-APACHE",
+    "EULA.txt",
+    "setup_ffmpeg.ps1",
     "install_reddart.ps1",
     "uninstall_reddart.ps1",
     "register_file_association.bat",
