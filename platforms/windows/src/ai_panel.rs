@@ -71,15 +71,16 @@ impl Default for AiStudioState {
 
         let backend_kind_idx = match &cfg.active_backend {
             AiBackend::OfflineBuiltIn => 0,
+            AiBackend::BuiltInLocalLlm { .. } => 1,
             AiBackend::LocalOllama { endpoint, model } => {
                 ollama_endpoint = endpoint.clone();
                 ollama_model = model.clone();
-                1
+                2
             }
             AiBackend::GoogleGemini { api_key, model } => {
                 gemini_key = api_key.clone();
                 gemini_model = model.clone();
-                2
+                3
             }
             AiBackend::OpenAiCompatible {
                 base_url,
@@ -89,12 +90,12 @@ impl Default for AiStudioState {
                 openai_base_url = base_url.clone();
                 openai_key = api_key.clone();
                 openai_model = model.clone();
-                3
+                4
             }
             AiBackend::AnthropicClaude { api_key, model } => {
                 claude_key = api_key.clone();
                 claude_model = model.clone();
-                4
+                5
             }
         };
 
@@ -141,20 +142,23 @@ impl AiStudioState {
     /// Sync UI dropdown/fields back into `self.provider_config`.
     pub fn sync_provider_config(&mut self) {
         self.provider_config.active_backend = match self.backend_kind_idx {
-            1 => AiBackend::LocalOllama {
+            1 => AiBackend::BuiltInLocalLlm {
+                model_path: String::new(),
+            },
+            2 => AiBackend::LocalOllama {
                 endpoint: self.ollama_endpoint.clone(),
                 model: self.ollama_model.clone(),
             },
-            2 => AiBackend::GoogleGemini {
+            3 => AiBackend::GoogleGemini {
                 api_key: self.gemini_key.clone(),
                 model: self.gemini_model.clone(),
             },
-            3 => AiBackend::OpenAiCompatible {
+            4 => AiBackend::OpenAiCompatible {
                 base_url: self.openai_base_url.clone(),
                 api_key: self.openai_key.clone(),
                 model: self.openai_model.clone(),
             },
-            4 => AiBackend::AnthropicClaude {
+            5 => AiBackend::AnthropicClaude {
                 api_key: self.claude_key.clone(),
                 model: self.claude_model.clone(),
             },
