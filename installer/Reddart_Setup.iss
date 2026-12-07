@@ -1,4 +1,4 @@
-; Reddart Video Studio Ã¢â‚¬â€ Commercial Windows Installer Script (Inno Setup 6)
+; Reddart Video Studio ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Commercial Windows Installer Script (Inno Setup 6)
 ; Compiles cleanly via: iscc installer\Reddart_Setup.iss
 
 #define MyAppName "Reddart Studio"
@@ -21,7 +21,7 @@ AppSupportURL=https://github.com/athbots/Reddart/issues
 AppUpdatesURL=https://github.com/athbots/Reddart/releases
 DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
-LicenseFile=..\LICENSE
+LicenseFile=..\EULA.txt
 OutputDir=..\ready_to_use\windows
 OutputBaseFilename=Reddart-v{#MyAppVersion}-Windows-x86_64-Setup
 Compression=lzma2/ultra64
@@ -47,6 +47,8 @@ Source: "..\ready_to_use\windows\VERSION.txt"; DestDir: "{app}"; Flags: ignoreve
 Source: "..\ready_to_use\windows\Reddart_Master_Demo.mp4"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\ready_to_use\windows\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\EULA.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\scripts\setup_ffmpeg.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

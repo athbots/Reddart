@@ -239,9 +239,9 @@ Reddart/
 ├── platforms/
 │   └── windows/         # Windows desktop Studio (winit, egui, wgpu, AI Director, LIVE SYNC, CLI)
 ├── ready_to_use/
-│   └── windows/         # Pre-compiled Windows x86_64 v1.5.0 binary, archive, and SHA256SUMS.txt
+│   └── windows/         # Pre-compiled Windows x86_64 v2.0.0 binary, archive, and SHA256SUMS.txt
 ├── tests/               # Workspace integration tests, timeline fuzzing, gate verification
-├── Cargo.toml           # Workspace manifest (v1.5.0)
+├── Cargo.toml           # Workspace manifest (v2.0.0)
 └── README.md            # Technical documentation
 ```
 
@@ -309,7 +309,7 @@ Clone the repository and compile using Cargo:
 git clone https://github.com/athbots/Reddart.git
 cd Reddart
 
-# Run workspace unit and integration test suite (467 tests across 72 suites)
+# Run workspace unit and integration test suite (473 tests across 73 suites)
 cargo test --workspace
 
 # Build optimized release binary

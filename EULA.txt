@@ -1,0 +1,38 @@
+REDDART AI VIDEO STUDIO — END-USER LICENSE AGREEMENT & COMMERCIAL NOTICE
+========================================================================
+
+Product:   Reddart AI Video Studio v2.0.0
+Publisher: Reddart Team (https://athbots.github.io/Reddart/)
+Source:    https://github.com/athbots/Reddart
+
+1. LICENSE GRANT (OPEN CORE: MIT OR APACHE-2.0)
+Reddart AI Video Studio core software components created by Reddart Team are
+dual-licensed under either the MIT License (`LICENSE-MIT`) or the Apache
+License, Version 2.0 (`LICENSE-APACHE`), at your option. Commercial, enterprise,
+education, and personal redistribution are permitted under those licenses.
+
+2. PRIVACY, TELEMETRY & OFFLINE AI GUARANTEE
+- Zero Mandatory Cloud: All video decoding, GPU compositing, optical flow,
+  audio DSP, ONNX CNN portrait matting (`tract-onnx`), local Whisper ASR, and
+  quantized GGUF LLM inference (`candle`) run 100% locally on your device.
+- Zero Analytics / Zero Telemetry: Reddart collects no crash telemetry, usage
+  statistics, media fingerprints, or personal data.
+- Optional User API Keys (BYOK): When you optionally supply external API keys
+  (Google Gemini, OpenAI, Anthropic Claude), credentials are encrypted at rest
+  with Windows DPAPI (`CryptProtectData`) bound to your Windows user login and
+  sent directly from your machine only to the provider you configured.
+
+3. THIRD-PARTY & EXTERNAL COMPONENTS
+- FFmpeg (`ffmpeg.exe`, `ffprobe.exe`): Reddart interoperates with user-installed
+  or downloaded FFmpeg binaries on `PATH` / `bin/` via subprocess piping. Your use
+  of FFmpeg builds is subject to FFmpeg's applicable LGPL/GPL license terms.
+- Optional Local AI Model Weights: Downloadable GGML Whisper, ONNX MODNet, and
+  GGUF Qwen2.5 models downloaded into `~/.reddart/models` remain subject to their
+  respective upstream open-weight model licenses.
+
+4. WARRANTY DISCLAIMER
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, UNLESS COVERED BY A SEPARATE SIGNED COMMERCIAL SLA CONTRACT
+(`partners@reddart.org`).
+========================================================================
+
