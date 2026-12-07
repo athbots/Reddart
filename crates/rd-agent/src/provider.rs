@@ -6,6 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+
+use crate::secrets::{seal_api_key, unseal_api_key};
 
 /// Supported AI reasoning/planning backends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -13,6 +16,9 @@ pub enum AiBackend {
     /// 100% offline deterministic + multimodal NLU director (works with zero internet or keys).
     #[default]
     OfflineBuiltIn,
+    /// 100% offline in-process quantized GGUF neural LLM via HuggingFace `candle`
+    /// (`model_path` empty = auto-discover best installed GGUF in `~/.reddart/models`).
+    BuiltInLocalLlm { model_path: String },
     /// 100% offline local LLM via Ollama (`http://127.0.0.1:11434`, e.g. `qwen2.5:7b` or `llama3.2`).
     LocalOllama { endpoint: String, model: String },
     /// Optional user-provided API key for OpenAI or compatible APIs (Groq, OpenRouter, Together, LM Studio).
@@ -32,6 +38,13 @@ impl AiBackend {
     pub fn display_name(&self) -> String {
         match self {
             Self::OfflineBuiltIn => "100% Offline Built-in AI Director".into(),
+            Self::BuiltInLocalLlm { model_path } => {
+                if model_path.trim().is_empty() {
+                    "100% Offline Built-in GGUF Brain (Auto)".into()
+                } else {
+                    format!("100% Offline Built-in GGUF ({})", model_path)
+                }
+            }
             Self::LocalOllama { model, .. } => format!("Offline Local Ollama ({})", model),
             Self::OpenAiCompatible { model, .. } => format!("API Key · OpenAI ({})", model),
             Self::GoogleGemini { model, .. } => format!("API Key · Gemini ({})", model),
@@ -41,7 +54,10 @@ impl AiBackend {
 
     /// Returns true if this backend executes strictly locally without external network calls.
     pub fn is_offline(&self) -> bool {
-        matches!(self, Self::OfflineBuiltIn | Self::LocalOllama { .. })
+        matches!(
+            self,
+            Self::OfflineBuiltIn | Self::BuiltInLocalLlm { .. } | Self::LocalOllama { .. }
+        )
     }
 }
 
@@ -140,7 +156,9 @@ impl AiProviderConfig {
 
     pub fn load_from(path: &Path) -> Option<Self> {
         let raw = std::fs::read_to_string(path).ok()?;
-        serde_json::from_str(&raw).ok()
+        let mut cfg: Self = serde_json::from_str(&raw).ok()?;
+        cfg.unseal_secrets_in_place();
+        Some(cfg)
     }
 
     pub fn save_default(&self) -> anyhow::Result<()> {
@@ -151,9 +169,39 @@ impl AiProviderConfig {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let json = serde_json::to_string_pretty(self)?;
+        let mut sealed = self.clone();
+        sealed.seal_secrets_in_place();
+        let json = serde_json::to_string_pretty(&sealed)?;
         std::fs::write(path, json)?;
         Ok(())
+    }
+
+    /// Encrypt BYOK API keys before disk serialization (Windows DPAPI / sealed storage).
+    pub fn seal_secrets_in_place(&mut self) {
+        match &mut self.active_backend {
+            AiBackend::OpenAiCompatible { api_key, .. }
+            | AiBackend::GoogleGemini { api_key, .. }
+            | AiBackend::AnthropicClaude { api_key, .. } => {
+                *api_key = seal_api_key(api_key);
+            }
+            AiBackend::OfflineBuiltIn
+            | AiBackend::BuiltInLocalLlm { .. }
+            | AiBackend::LocalOllama { .. } => {}
+        }
+    }
+
+    /// Decrypt sealed BYOK API keys when loading configuration into memory.
+    pub fn unseal_secrets_in_place(&mut self) {
+        match &mut self.active_backend {
+            AiBackend::OpenAiCompatible { api_key, .. }
+            | AiBackend::GoogleGemini { api_key, .. }
+            | AiBackend::AnthropicClaude { api_key, .. } => {
+                *api_key = unseal_api_key(api_key);
+            }
+            AiBackend::OfflineBuiltIn
+            | AiBackend::BuiltInLocalLlm { .. }
+            | AiBackend::LocalOllama { .. } => {}
+        }
     }
 }
 
@@ -173,6 +221,18 @@ impl LlmClient {
             AiBackend::OfflineBuiltIn => Ok(
                 "Offline Built-in AI Director active (100% local, zero network required).".into(),
             ),
+            AiBackend::BuiltInLocalLlm { model_path } => {
+                let resolved = Self::resolve_gguf_path(model_path)?;
+                let info = rd_ml::CandleLocalLlmSession::inspect_gguf(&resolved)?;
+                Ok(format!(
+                    "Verified Built-In GGUF Brain '{}' (arch: {}, {} tensors, {:.1} MB, ctx {}).",
+                    resolved.display(),
+                    info.architecture,
+                    info.tensor_count,
+                    info.file_size_bytes as f64 / (1024.0 * 1024.0),
+                    info.context_length
+                ))
+            }
             AiBackend::LocalOllama { endpoint, model } => {
                 let url = format!("{}/api/tags", endpoint.trim_end_matches('/'));
                 let resp = Self::http_agent().get(&url).call()?;
@@ -258,6 +318,9 @@ impl LlmClient {
             AiBackend::OfflineBuiltIn => {
                 anyhow::bail!("OfflineBuiltIn uses OfflineDirectorPlanner directly")
             }
+            AiBackend::BuiltInLocalLlm { model_path } => {
+                Self::call_builtin_gguf(model_path, system_prompt, user_prompt)
+            }
             AiBackend::LocalOllama { endpoint, model } => {
                 Self::call_ollama(endpoint, model, system_prompt, user_prompt)
             }
@@ -273,6 +336,51 @@ impl LlmClient {
                 Self::call_anthropic(api_key, model, system_prompt, user_prompt)
             }
         }
+    }
+
+    fn resolve_gguf_path(model_path: &str) -> anyhow::Result<PathBuf> {
+        let trimmed = model_path.trim();
+        if !trimmed.is_empty() {
+            let p = PathBuf::from(trimmed);
+            if p.exists() {
+                return Ok(p);
+            }
+            anyhow::bail!("Configured local GGUF model not found at {}", p.display());
+        }
+        rd_ml::ModelManager::best_installed_gguf_model().ok_or_else(|| {
+            anyhow::anyhow!(
+                "No local .gguf Director model installed in {}",
+                rd_ml::ModelManager::models_dir().display()
+            )
+        })
+    }
+
+    fn call_builtin_gguf(
+        model_path: &str,
+        system_prompt: &str,
+        user_prompt: &str,
+    ) -> anyhow::Result<String> {
+        static GGUF_CACHE: OnceLock<Mutex<Option<(PathBuf, rd_ml::CandleLocalLlmSession)>>> =
+            OnceLock::new();
+        let resolved = Self::resolve_gguf_path(model_path)?;
+        let cache = GGUF_CACHE.get_or_init(|| Mutex::new(None));
+        let mut guard = cache
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Local GGUF session mutex poisoned"))?;
+
+        let needs_load = guard
+            .as_ref()
+            .map(|(cached_path, _)| cached_path != &resolved)
+            .unwrap_or(true);
+        if needs_load {
+            let session = rd_ml::CandleLocalLlmSession::load_gguf(&resolved)?;
+            *guard = Some((resolved, session));
+        }
+
+        let (_, session) = guard
+            .as_mut()
+            .ok_or_else(|| anyhow::anyhow!("Local GGUF session unavailable"))?;
+        session.complete_chat(system_prompt, user_prompt, 512)
     }
 
     fn call_ollama(

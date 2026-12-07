@@ -161,10 +161,103 @@ pub struct LlmPlanResponse {
     pub actions: Vec<AgentAction>,
 }
 
+/// Verification & critic audit report computed over a proposed [`AgentEditPlan`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlanVerificationReport {
+    pub estimated_time_saved_s: f64,
+    pub total_actions: usize,
+    pub deduplicated_actions: usize,
+    pub timeline_has_clips: bool,
+    pub audio_headroom_safe: bool,
+    pub warnings: Vec<String>,
+}
+
+/// Multi-turn conversational memory for the Reddart AI Director.
+/// Allows iterative creative direction ("now make it 9:16", "also add clean captions").
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DirectorConversationMemory {
+    pub recent_prompts: Vec<String>,
+    pub last_aspect_target: Option<(u32, u32)>,
+    pub last_caption_style: Option<CaptionPresetStyle>,
+    pub applied_turn_count: usize,
+}
+
+impl DirectorConversationMemory {
+    /// Record a prompt turn and remember active stylistic choices.
+    pub fn record_plan(&mut self, prompt: &str, plan: &AgentEditPlan) {
+        let trimmed = prompt.trim();
+        if !trimmed.is_empty() {
+            self.recent_prompts.push(trimmed.to_string());
+            if self.recent_prompts.len() > 8 {
+                let drain = self.recent_prompts.len() - 8;
+                self.recent_prompts.drain(..drain);
+            }
+        }
+        for action in &plan.actions {
+            match action {
+                AgentAction::ApplyAutoReframe {
+                    target_width,
+                    target_height,
+                } => self.last_aspect_target = Some((*target_width, *target_height)),
+                AgentAction::GenerateCaptions { style } => self.last_caption_style = Some(*style),
+                _ => {}
+            }
+        }
+        self.applied_turn_count += 1;
+    }
+
+    /// Build a compact context line prepended to prompts when conversational refinement applies.
+    pub fn context_hint(&self) -> Option<String> {
+        if self.recent_prompts.is_empty() {
+            return None;
+        }
+        Some(format!(
+            "Prior turns: {}",
+            self.recent_prompts
+                .iter()
+                .rev()
+                .take(2)
+                .rev()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" -> ")
+        ))
+    }
+}
+
 /// Hybrid Director Planner supporting 100% offline NLU plus optional user API key LLMs.
 pub struct AiDirectorPlanner;
 
 impl AiDirectorPlanner {
+    /// Plan timeline edits with multi-turn conversational context + automatic Critic verification pass.
+    pub fn plan_with_memory(
+        prompt: &str,
+        project: &Project,
+        analysis: Option<&MediaAnalysisReport>,
+        transcript: &[CaptionSegment],
+        cfg: &AiProviderConfig,
+        memory: &mut DirectorConversationMemory,
+    ) -> anyhow::Result<(AgentEditPlan, PlanVerificationReport)> {
+        let lower = prompt.to_ascii_lowercase();
+        let is_followup = lower.starts_with("also ")
+            || lower.starts_with("now ")
+            || lower.starts_with("and ")
+            || lower.starts_with("make it ");
+        let augmented_prompt = if is_followup
+            && let Some(hint) = memory.context_hint()
+            && !matches!(cfg.active_backend, AiBackend::OfflineBuiltIn)
+        {
+            format!("{} ({})", prompt.trim(), hint)
+        } else {
+            prompt.to_string()
+        };
+
+        let mut plan = Self::plan(&augmented_prompt, project, analysis, transcript, cfg)?;
+        let report = Self::verify_and_critic_plan(&mut plan, project, analysis);
+        memory.record_plan(prompt, &plan);
+        Ok((plan, report))
+    }
+
     /// Plan timeline edits for `prompt`, using `cfg.active_backend` and automatically falling back
     /// to `OfflineDirectorPlanner` if `cfg.fallback_to_offline_on_error` is enabled.
     pub fn plan(
@@ -174,17 +267,17 @@ impl AiDirectorPlanner {
         transcript: &[CaptionSegment],
         cfg: &AiProviderConfig,
     ) -> anyhow::Result<AgentEditPlan> {
-        match &cfg.active_backend {
-            AiBackend::OfflineBuiltIn => Ok(Self::plan_offline(
-                prompt, project, analysis, transcript, cfg, None,
-            )),
+        let mut plan = match &cfg.active_backend {
+            AiBackend::OfflineBuiltIn => {
+                Self::plan_offline(prompt, project, analysis, transcript, cfg, None)
+            }
             other => {
                 let system_prompt = Self::llm_system_prompt();
                 let user_prompt =
                     Self::build_llm_user_prompt(prompt, project, analysis, transcript);
                 match LlmClient::complete_json_prompt(other, &system_prompt, &user_prompt) {
                     Ok(raw) => match Self::parse_llm_response(&raw) {
-                        Ok(parsed) if !parsed.actions.is_empty() => Ok(AgentEditPlan {
+                        Ok(parsed) if !parsed.actions.is_empty() => AgentEditPlan {
                             summary: parsed
                                 .summary
                                 .unwrap_or_else(|| format!("AI Plan for: {}", prompt.trim())),
@@ -192,18 +285,18 @@ impl AiDirectorPlanner {
                             used_offline_fallback: false,
                             fallback_reason: None,
                             actions: parsed.actions,
-                        }),
+                        },
                         Ok(_) => {
-                            let reason = "External model returned empty action list".to_string();
+                            let reason = "Model returned empty action list".to_string();
                             if cfg.fallback_to_offline_on_error {
-                                Ok(Self::plan_offline(
+                                Self::plan_offline(
                                     prompt,
                                     project,
                                     analysis,
                                     transcript,
                                     cfg,
                                     Some(reason),
-                                ))
+                                )
                             } else {
                                 anyhow::bail!(reason);
                             }
@@ -211,14 +304,14 @@ impl AiDirectorPlanner {
                         Err(e) => {
                             let reason = format!("Failed to parse model JSON plan: {}", e);
                             if cfg.fallback_to_offline_on_error {
-                                Ok(Self::plan_offline(
+                                Self::plan_offline(
                                     prompt,
                                     project,
                                     analysis,
                                     transcript,
                                     cfg,
                                     Some(reason),
-                                ))
+                                )
                             } else {
                                 anyhow::bail!(reason);
                             }
@@ -228,20 +321,112 @@ impl AiDirectorPlanner {
                         let reason =
                             format!("Model endpoint unavailable ({}), ran 100% offline", e);
                         if cfg.fallback_to_offline_on_error {
-                            Ok(Self::plan_offline(
+                            Self::plan_offline(
                                 prompt,
                                 project,
                                 analysis,
                                 transcript,
                                 cfg,
                                 Some(reason),
-                            ))
+                            )
                         } else {
                             anyhow::bail!(reason);
                         }
                     }
                 }
             }
+        };
+        let _ = Self::verify_and_critic_plan(&mut plan, project, analysis);
+        Ok(plan)
+    }
+
+    /// Audit, clamp, and deduplicate proposed AI actions before transaction execution.
+    pub fn verify_and_critic_plan(
+        plan: &mut AgentEditPlan,
+        project: &Project,
+        analysis: Option<&MediaAnalysisReport>,
+    ) -> PlanVerificationReport {
+        let initial_len = plan.actions.len();
+        let timeline_has_clips = project.timeline.total_clip_count() > 0;
+        let mut warnings = Vec::new();
+        let mut audio_headroom_safe = true;
+
+        // Deduplicate global singleton transforms (keep the user's latest intent)
+        let last_reframe = plan
+            .actions
+            .iter()
+            .rposition(|a| matches!(a, AgentAction::ApplyAutoReframe { .. }));
+        let last_color = plan
+            .actions
+            .iter()
+            .rposition(|a| matches!(a, AgentAction::AutoColorBalance { .. }));
+        let last_captions = plan
+            .actions
+            .iter()
+            .rposition(|a| matches!(a, AgentAction::GenerateCaptions { .. }));
+
+        let mut cleaned = Vec::with_capacity(plan.actions.len());
+        for (idx, mut action) in plan.actions.drain(..).enumerate() {
+            match &mut action {
+                AgentAction::ApplyAutoReframe { .. } if Some(idx) != last_reframe => continue,
+                AgentAction::AutoColorBalance { .. } if Some(idx) != last_color => continue,
+                AgentAction::GenerateCaptions { .. } if Some(idx) != last_captions => continue,
+                AgentAction::SetClipSpeed { speed } => {
+                    *speed = speed.clamp(0.25, 4.0);
+                }
+                AgentAction::AutoNormalizeAudio { target_dbfs, .. } => {
+                    if *target_dbfs > -1.0 {
+                        audio_headroom_safe = false;
+                        warnings.push(
+                            "Clamped audio target ceiling to -3.0 dBFS to prevent clipping.".into(),
+                        );
+                        *target_dbfs = -3.0;
+                    }
+                }
+                AgentAction::SplitAtTimestamp { timestamp_us } => {
+                    let dur = project.timeline.duration_us();
+                    if dur > 0 && *timestamp_us >= dur {
+                        warnings.push("Skipped split timestamp past timeline end.".into());
+                        continue;
+                    }
+                }
+                _ => {}
+            }
+            cleaned.push(action);
+        }
+        plan.actions = cleaned;
+
+        if !timeline_has_clips {
+            warnings.push(
+                "Timeline currently has zero clips; drop media before applying edits.".into(),
+            );
+        }
+
+        let estimated_time_saved_s = analysis
+            .map(|a| {
+                let mut saved = 0.0f64;
+                if plan
+                    .actions
+                    .iter()
+                    .any(|act| matches!(act, AgentAction::TrimSilenceGaps { .. }))
+                {
+                    saved += a
+                        .silence_gaps
+                        .iter()
+                        .map(|g| g.duration_us as f64 / 1_000_000.0)
+                        .sum::<f64>();
+                }
+                saved
+            })
+            .unwrap_or(0.0);
+
+        PlanVerificationReport {
+            estimated_time_saved_s,
+            total_actions: plan.actions.len(),
+            deduplicated_actions: initial_len.saturating_sub(plan.actions.len()),
+            timeline_has_clips,
+            audio_headroom_safe,
+            warnings,
         }
     }
 
@@ -350,6 +535,20 @@ Emit only actions grounded in the user's request and media stats."#
                 "make it better",
                 "professional",
                 "enhance all",
+                "talking head",
+                "podcast to reel",
+                "turn this into a reel",
+                "make it viral",
+            ],
+        );
+
+        let is_reel_workflow = contains_any(
+            &lower,
+            &[
+                "podcast to reel",
+                "turn this into a reel",
+                "make it viral",
+                "short-form",
             ],
         );
 
@@ -404,12 +603,14 @@ Emit only actions grounded in the user's request and media stats."#
         }
 
         // 4. Vertical / Square Auto-Reframe
-        if contains_any(
-            &lower,
-            &[
-                "9:16", "vertical", "tiktok", "reel", "reels", "shorts", "portrait",
-            ],
-        ) {
+        if is_reel_workflow
+            || contains_any(
+                &lower,
+                &[
+                    "9:16", "vertical", "tiktok", "reel", "reels", "shorts", "portrait",
+                ],
+            )
+        {
             actions.push(AgentAction::ApplyAutoReframe {
                 target_width: 1080,
                 target_height: 1920,

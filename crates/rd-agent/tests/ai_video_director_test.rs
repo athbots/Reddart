@@ -6,7 +6,7 @@
 
 use rd_agent::{
     AgentAction, AgentEditPlan, AgentExecutor, AiBackend, AiDirectorPlanner, AiProviderConfig,
-    CaptionPresetStyle,
+    CaptionPresetStyle, DirectorConversationMemory,
 };
 use rd_core::{Clip, CommandHistory, Project, TrackKind};
 use rd_ml::{AnalyzerConfig, CaptionSegment, MediaAnalyzer, WordTiming};
@@ -289,7 +289,84 @@ fn test_provider_config_persistence_roundtrip() {
     };
 
     cfg.save_to(&temp).expect("Save config");
+    let disk_raw = std::fs::read_to_string(&temp).unwrap();
+    assert!(
+        !disk_raw.contains("test-user-key-local-only"),
+        "Secret API key must be sealed (DPAPI/encrypted) on disk, never plaintext JSON"
+    );
     let loaded = AiProviderConfig::load_from(&temp).expect("Load config");
     assert_eq!(cfg, loaded);
     let _ = std::fs::remove_file(&temp);
+}
+
+#[test]
+fn test_multi_turn_director_memory_and_critic_verification() {
+    assert!(
+        AiBackend::BuiltInLocalLlm {
+            model_path: String::new()
+        }
+        .is_offline()
+    );
+
+    let project = make_talking_head_project(6_000_000);
+    let cfg = AiProviderConfig::default();
+    let mut memory = DirectorConversationMemory::default();
+
+    let (first_plan, report1) = AiDirectorPlanner::plan_with_memory(
+        "Turn this podcast to reels",
+        &project,
+        None,
+        &[],
+        &cfg,
+        &mut memory,
+    )
+    .expect("Plan 1 should succeed");
+    assert!(report1.timeline_has_clips);
+    assert_eq!(memory.applied_turn_count, 1);
+    assert_eq!(memory.last_aspect_target, Some((1080, 1920)));
+    assert!(first_plan.actions.iter().any(|a| matches!(
+        a,
+        AgentAction::ApplyAutoReframe {
+            target_width: 1080,
+            target_height: 1920
+        }
+    )));
+
+    // Critic should deduplicate contradictory global actions & clamp unsafe audio targets
+    let mut dirty_plan = AgentEditPlan {
+        summary: "Dirty plan".into(),
+        provider_used: "Test".into(),
+        used_offline_fallback: false,
+        fallback_reason: None,
+        actions: vec![
+            AgentAction::ApplyAutoReframe {
+                target_width: 1080,
+                target_height: 1080,
+            },
+            AgentAction::ApplyAutoReframe {
+                target_width: 1080,
+                target_height: 1920,
+            },
+            AgentAction::AutoNormalizeAudio {
+                target_dbfs: 6.0, // Unsafe clipping loudness
+                enable_denoise: true,
+            },
+            AgentAction::SetClipSpeed { speed: 12.0 },
+        ],
+    };
+    let report2 = AiDirectorPlanner::verify_and_critic_plan(&mut dirty_plan, &project, None);
+    assert_eq!(report2.deduplicated_actions, 1);
+    assert!(!report2.audio_headroom_safe);
+    assert_eq!(dirty_plan.actions.len(), 3);
+    assert!(matches!(
+        dirty_plan.actions[0],
+        AgentAction::ApplyAutoReframe {
+            target_width: 1080,
+            target_height: 1920
+        }
+    ));
+    assert!(matches!(
+        dirty_plan.actions[2],
+        AgentAction::SetClipSpeed { speed } if (speed - 4.0).abs() < 1e-6
+    ));
 }
