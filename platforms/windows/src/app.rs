@@ -196,6 +196,9 @@ pub struct EditorData {
     pub drag_gesture: TimelineDragGesture,
     pub gpu_preview_active: bool,
     pub gpu_multi_track_enabled: bool,
+    pub show_welcome_modal: bool,
+    pub show_about_modal: bool,
+    pub ffmpeg_ready: bool,
     pub ai: crate::ai_panel::AiStudioState,
     pub collab: crate::collab_panel::CollabStudioState,
 }
@@ -363,9 +366,30 @@ impl EditorData {
             drag_gesture: TimelineDragGesture::None,
             gpu_preview_active: false,
             gpu_multi_track_enabled: true,
+            show_welcome_modal: false,
+            show_about_modal: false,
+            ffmpeg_ready: rd_export::find_ffmpeg_executable().is_some(),
             ai: crate::ai_panel::AiStudioState::default(),
             collab: crate::collab_panel::CollabStudioState::default(),
         }
+    }
+
+    /// Resolve marker file `~/.reddart/.welcomed_v2` tracking first-run commercial onboarding.
+    pub fn onboarding_marker_path() -> PathBuf {
+        let home = std::env::var("USERPROFILE")
+            .or_else(|_| std::env::var("HOME"))
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| std::env::temp_dir());
+        home.join(".reddart").join(".welcomed_v2")
+    }
+
+    /// Persist dismissal of first-run commercial onboarding modal.
+    pub fn mark_onboarding_complete() {
+        let p = Self::onboarding_marker_path();
+        if let Some(parent) = p.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(p, "Reddart Commercial AI Studio v2.0.0 onboarded\n");
     }
 
     /// Synchronize the project's audio clips into the real-time audio mixer.
@@ -1634,7 +1658,12 @@ impl ApplicationHandler for ReddartApp {
             }
             ed
         } else {
-            EditorData::new()
+            let mut ed = EditorData::new();
+            let suppress = std::env::var("REDDART_NO_WELCOME").is_ok();
+            if !suppress && !EditorData::onboarding_marker_path().exists() {
+                ed.show_welcome_modal = true;
+            }
+            ed
         };
         editor.monitor_texture_id = Some(monitor_texture_id);
         editor.gpu_preview_active = gpu_compositor.is_some();
@@ -2547,6 +2576,30 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                     ed.project
                         .timeline
                         .add_track(TrackKind::Text, format!("Text {}", count));
+                    ui.close_menu();
+                }
+            });
+
+            ui.menu_button("Help", |ui| {
+                if ui.button("⚡ 60-Second AI Welcome Tour...").clicked() {
+                    ed.show_welcome_modal = true;
+                    ui.close_menu();
+                }
+                if ui
+                    .button("🤖 Offline AI Models & BYOK Security...")
+                    .clicked()
+                {
+                    ed.workspace_mode = WorkspaceMode::AiDirector;
+                    ed.ai.show_settings = true;
+                    ed.ai.backend_status = rd_ml::ModelManager::probe_backend_status();
+                    ui.close_menu();
+                }
+                ui.separator();
+                if ui
+                    .button("🛡 Privacy, DPAPI & Commercial License...")
+                    .clicked()
+                {
+                    ed.show_about_modal = true;
                     ui.close_menu();
                 }
             });
@@ -6848,6 +6901,134 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
         }
         if close_modal {
             ed.show_template_modal = false;
+        }
+    }
+
+    // 8. Commercial Onboarding & 60-Second AI Director Welcome Tour Modal
+    if ed.show_welcome_modal {
+        let mut dismiss_welcome = false;
+        let mut launch_ai_tour = false;
+        let mut open_templates = false;
+
+        egui::Window::new("Welcome to Reddart Studio")
+            .collapsible(false)
+            .resizable(false)
+            .default_width(560.0)
+            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                ui.label(
+                    egui::RichText::new("AN AI THAT CAN EDIT YOUR VIDEOS IS NO LONGER FUTURE — IT IS PRESENT.")
+                        .strong()
+                        .size(13.0)
+                        .color(egui::Color32::from_rgb(56, 189, 248)),
+                );
+                ui.label(
+                    egui::RichText::new(format!(
+                        "Reddart Commercial Edition v{} · Zero Mandatory Cloud · Zero Subscriptions",
+                        env!("CARGO_PKG_VERSION")
+                    ))
+                    .size(11.0)
+                    .color(egui::Color32::from_rgb(148, 163, 184)),
+                );
+                ui.separator();
+
+                ui.group(|ui| {
+                    ui.label(egui::RichText::new("LOCAL ENGINE & OFFLINE AI READINESS").strong().size(11.0));
+                    ui.label(format!(
+                        "• GPU Compositor: {}",
+                        if ed.gpu_preview_active {
+                            "Direct3D 12 / Vulkan Active"
+                        } else {
+                            "CPU Fallback Active"
+                        }
+                    ));
+                    ui.label(format!(
+                        "• Neural Vision Engine: {}",
+                        if ed.ai.backend_status.embedded_onnx_cnn_ready {
+                            "Embedded Pure-Rust ONNX CNN Ready (zero downloads needed)"
+                        } else {
+                            "Classical Guided Filter Active"
+                        }
+                    ));
+                    ui.label(format!(
+                        "• Media Pipeline (FFmpeg): {}",
+                        if ed.ffmpeg_ready {
+                            "Ready for hardware encode/decode & ProRes/AV1/DNxHR"
+                        } else {
+                            "Run scripts/setup_ffmpeg.ps1 or install FFmpeg on PATH for full codec export"
+                        }
+                    ));
+                    ui.label(format!(
+                        "• Cached Weights: {} Whisper | {} ONNX | {} GGUF Local Brain (in ~/.reddart/models)",
+                        ed.ai.backend_status.installed_whisper_models.len(),
+                        ed.ai.backend_status.installed_onnx_models.len(),
+                        ed.ai.backend_status.installed_gguf_models.len(),
+                    ));
+                });
+
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .add(
+                            crate::ui::widgets::StudioButton::new("⚡ Run 1-Click AI Tour")
+                                .accent(egui::Color32::from_rgb(37, 99, 235))
+                                .active(true),
+                        )
+                        .clicked()
+                    {
+                        launch_ai_tour = true;
+                        dismiss_welcome = true;
+                    }
+                    if studio_btn(ui, "📐 Starter Templates...", None, false).clicked() {
+                        open_templates = true;
+                        dismiss_welcome = true;
+                    }
+                    if studio_btn(ui, "Enter Studio", None, false).clicked() {
+                        dismiss_welcome = true;
+                    }
+                });
+            });
+
+        if dismiss_welcome {
+            ed.show_welcome_modal = false;
+            EditorData::mark_onboarding_complete();
+        }
+        if launch_ai_tour {
+            ed.workspace_mode = WorkspaceMode::AiDirector;
+            ed.ai.start_analysis(&ed.project);
+            ed.status_message = Some(("Running 1-Click Offline AI Tour...".into(), Instant::now()));
+        }
+        if open_templates {
+            ed.show_template_modal = true;
+        }
+    }
+
+    // 9. Commercial Privacy, DPAPI Security & License Dialog
+    if ed.show_about_modal {
+        let mut close_about = false;
+        egui::Window::new("Privacy, Security & License")
+            .collapsible(false)
+            .resizable(false)
+            .default_width(520.0)
+            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                ui.label(
+                    egui::RichText::new(format!("REDDART STUDIO v{}", env!("CARGO_PKG_VERSION")))
+                        .strong()
+                        .size(13.0)
+                        .color(egui::Color32::from_rgb(248, 250, 252)),
+                );
+                ui.separator();
+                ui.label("• 100% Air-Gapped Guarantee: Video rendering, ONNX portrait matting, Kalman stabilization, Whisper speech alignment, WAL crash recovery, and CRDT LAN collaboration never transmit media to cloud servers.");
+                ui.label("• Windows DPAPI Secret Protection: Optional BYOK keys (Gemini, OpenAI, Anthropic) stored in ~/.reddart/ai_config.json are sealed with OS CryptProtectData bound to your Windows user profile.");
+                ui.label("• License: Dual Licensed MIT OR Apache-2.0. Pure-Rust runtime powered by wgpu, candle, tract-onnx, egui, and cpal.");
+                ui.add_space(8.0);
+                if studio_btn(ui, "Close", Some(egui::Color32::from_rgb(37, 99, 235)), true).clicked() {
+                    close_about = true;
+                }
+            });
+        if close_about {
+            ed.show_about_modal = false;
         }
     }
 }
