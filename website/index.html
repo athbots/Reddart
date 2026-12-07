@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reddart &mdash; Professional Zero-Lag Video Editor in Rust</title>
+  <title>Reddart Studio v2.0.0 &mdash; An AI That Can Edit Your Videos</title>
   <meta name="description"
     content="Reddart is a standalone, offline, subscription-free non-linear video editor written in Rust with Direct3D 12/Vulkan render graph, 48 kHz WASAPI audio mixing, and hardware export.">
   <link rel="stylesheet" href="style.css">
@@ -18,7 +18,7 @@
       <div class="brand">
         <span class="logo-mark">RD</span>
         <span class="logo-text">Reddart</span>
-        <span class="badge">v1.5.0</span>
+        <span class="badge">v2.0.0</span>
       </div>
       <nav class="nav-links">
         <a href="#features">Features</a>
@@ -33,24 +33,25 @@
   <!-- Hero Section -->
   <section class="hero">
     <div class="container hero-content">
-      <div class="hero-tag">Standalone AI Video Studio &bull; 100% Offline Capable &bull; Optional BYOK LLM</div>
+      <div class="hero-tag">Commercial AI Video Studio &bull; 100% Offline Built-In GGUF + ONNX &bull; DPAPI BYOK</div>
       <h1 class="hero-title">An AI That Can Edit Your Videos<br><span class="accent-text">Is No Longer Future &mdash; It Is Present.</span></h1>
       <p class="hero-subtitle">
-        Built-in 100% offline AI Video Director, local Whisper speech-to-text &amp; transcript cutting,
-        multimodal scene/silence/beat editing, optional BYOK external models (Gemini, OpenAI, Claude, Ollama),
-        Direct3D 12 &amp; Vulkan GPU compositing, and ProRes/DNxHR/AV1 mastering. Zero mandatory cloud. Zero subscriptions.
+        True built-in AI brainpower in pure Rust: in-process <code>candle</code> Qwen2.5 GGUF Director &amp; Whisper ASR,
+        embedded <code>tract-onnx</code> Opset-13 CNN portrait matting, DPAPI-encrypted optional user API keys
+        (Gemini, OpenAI, Claude, Ollama), Direct3D 12 &amp; Vulkan GPU compositing, and ProRes/DNxHR/AV1 mastering.
+        Zero mandatory cloud. Zero subscriptions.
       </p>
 
       <div class="hero-cta-group">
-        <a href="https://github.com/athbots/Reddart/releases/download/v1.5.0/Reddart-v1.5.0-Windows-x86_64.zip"
+        <a href="https://github.com/athbots/Reddart/releases/download/v2.0.0/Reddart-v2.0.0-Windows-x86_64.zip"
           class="btn btn-primary">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
           </svg>
-          Download for Windows (.zip, 10.56 MB)
+          Download Reddart Studio v2.0.0 (.zip)
         </a>
-        <a href="https://github.com/athbots/Reddart" target="_blank" rel="noopener" class="btn btn-secondary">
-          View Source on GitHub
+        <a href="https://github.com/athbots/Reddart/releases/tag/v2.0.0" target="_blank" rel="noopener" class="btn btn-secondary">
+          Release Notes &amp; 15 Feature Demos
         </a>
       </div>
 
@@ -297,22 +298,26 @@ fast_action_music_video      High-Tempo Action Video  16:9     1920x1080    8.0s
   <!-- Download & Verification -->
   <section class="section">
     <div class="container text-center">
-      <h2 class="section-title">Get Started with Reddart v1.5.0</h2>
-      <p class="section-desc">Download the standalone binary or build directly from source using the Rust toolchain.</p>
+      <h2 class="section-title">Get Started with Reddart v2.0.0</h2>
+      <p class="section-desc">Download the Windows Commercial Studio bundle (includes desktop installer script, sample footage, and demo video) or build from source.</p>
 
       <div class="download-card">
         <div class="download-info">
-          <h3>Reddart v1.5.0 for Windows</h3>
-          <p>Standalone ZIP archive containing <code>Reddart.exe</code>, sample project, and file association scripts.
+          <h3>Reddart Studio v2.0.0 for Windows</h3>
+          <p>Commercial release bundle containing <code>Reddart.exe</code>, <code>install_reddart.ps1</code> desktop installer, 60-Second AI Tour, sample project, and master demo.
           </p>
           <div class="hash-box">
-            <code>Archive SHA-256: daa0bd5c61940dc1fc3b2811ec4e22e68c9c83667045425039b12ce1ed6e63bc<br>Binary SHA-256: f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704</code>
+            <code>Archive SHA-256: 8b79b5c734eeffef0a2d1241c6ba74e8734b85d7d7aa95a8993635cddef3154e<br>Binary SHA-256: e4e4eaee655e529f473a73db7932f35a21e33f2277cd887af2287af03ad4a5d7</code>
           </div>
         </div>
         <div class="download-actions">
-          <a href="https://github.com/athbots/Reddart/releases/download/v1.5.0/Reddart-v1.5.0-Windows-x86_64.zip"
+          <a href="https://github.com/athbots/Reddart/releases/download/v2.0.0/Reddart-v2.0.0-Windows-x86_64-Setup.exe"
             class="btn btn-primary btn-large">
-            Download Reddart v1.5.0 (10.56 MB)
+            Download Windows Setup Installer (19.38 MB)
+          </a>
+          <a href="https://github.com/athbots/Reddart/releases/download/v2.0.0/Reddart-v2.0.0-Windows-x86_64.zip"
+            class="btn btn-secondary">
+            Portable ZIP Bundle (19.36 MB)
           </a>
         </div>
       </div>

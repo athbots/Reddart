@@ -1,58 +1,45 @@
 ================================================================================
-REDDART VIDEO EDITOR FOR WINDOWS — PRODUCTION RELEASE v1.0.0
+REDDART AI VIDEO STUDIO FOR WINDOWS — COMMERCIAL EDITION v2.0.0
 ================================================================================
+
+"An AI That Can Edit Your Videos Is No Longer Future — It Is Present."
 
 1. OVERVIEW
-Reddart is a high-performance creator video editor built on a shared Rust engine
-with GPU compositing (DirectX 12 / Vulkan via wgpu), 48 kHz low-latency WASAPI
-audio mixing, eased keyframe automation, and geometric shape masking.
+Reddart is a standalone, subscription-free, on-device AI Video Studio written in
+native Rust (2024 Edition) with:
+- Pure-Rust Embedded Neural Inference (`tract-onnx` Opset-13 CNN Portrait Matting
+  + external `.onnx` model loader + HuggingFace `candle` Whisper & GGUF LLM Brain)
+- 100% Offline AI Video Director + Optional User-Provided API Keys (Gemini, OpenAI,
+  Anthropic Claude, or Local Ollama) protected at rest via Windows DPAPI encryption
+- Direct3D 12 / Vulkan WGSL Render DAG Compositor & Bit-for-Bit Export Parity
+- 48 kHz WASAPI Low-Latency Audio Engine, 4-Band EQ & 3D Ambisonics / HRTF
+- Apple ProRes 422/4444, Avid DNxHR, 10-bit AV1 & HDR10 ACES Mastering Codecs
+- Real-Time CRDT Multi-User Collaboration & P2P Sync (`LIVE SYNC`)
+- CRC32 Write-Ahead Log (`.reddart.wal`) Crash Recovery
 
 2. SYSTEM REQUIREMENTS
-- Operating System: Windows 10 (version 1903+) or Windows 11 (64-bit)
-- Processor: Intel Core i5 / AMD Ryzen 5 or higher
-- Graphics: DirectX 12 or Vulkan compatible GPU (NVIDIA GTX 1060+, AMD RX 580+,
-  or Intel Iris Xe / Arc)
-- RAM: 8 GB minimum (16 GB recommended for 4K video)
-- Storage: 200 MB free space for application + media workspace cache
+- Operating System: Windows 10 (version 1903+) or Windows 11 (64-bit x86_64)
+- Processor: 64-bit x86_64 CPU with SSE4.2 (Intel Core i5 / AMD Ryzen 5+)
+- Graphics: DirectX 12 or Vulkan 1.2 compatible GPU
+- RAM: 8 GB minimum (16 GB recommended for 4K & local GGUF LLM reasoning)
+- Optional Media Engine: FFmpeg 6.0+ in `PATH` or `<app_dir>\bin\`
 
-3. QUICK START
-1. Double-click `Reddart.exe` to launch the application.
-2. Click "File > Open Project..." and select `samples/Demo_Project.reddart`.
-3. Press `Space` to start/pause playback.
-4. Scrub across the timeline by clicking or dragging on the time ruler.
-5. Use `C` to split clips at the playhead.
-6. Use `Del` or `Backspace` to delete selected clips.
-7. Click "🚀 Export..." or press `Ctrl + E` to render your video to MP4.
-8. Press `Ctrl + T` to browse and instantiate starter project templates.
+3. QUICK START & COMMERCIAL INSTALLATION
+- Portable Launch: Double-click `Reddart.exe` or use `reddart --help` in CLI.
+- Desktop Installer: Run `scripts\build_windows_installer.ps1` (or `install_reddart.ps1`)
+  to install into `%LOCALAPPDATA%\Programs\Reddart` with Start Menu, Desktop shortcut,
+  and `.reddart` file-type association.
+- 60-Second AI Tour: Click "Help -> 60-Second AI Welcome Tour..." or open the
+  `AI DIRECTOR` tab to scan your footage offline and plan instant reversible cuts.
 
-4. KEYBOARD SHORTCUTS REFERENCE
-- Space               Play / Pause Transport
-- J / K / L           Shuttle Backward / Stop / Shuttle Forward (1x, 2x, 4x, 8x)
-- C                   Razor Tool: Split Selected Clip at Playhead
-- B                   Ripple Trim: Trim In/Out and Close Gaps
-- N                   Roll Edit: Adjust Cut Preserving Sequence Duration
-- Y / U               Slip / Slide Edit Tools
-- V                   Selection Tool
-- I / O               Set Mark-In / Mark-Out Work Area Bounds
-- M                   Add Timeline Cue Marker
-- Delete / Backspace  Delete Selected Clip
-- Ctrl + T            Open Starter Project Templates Gallery
-- Ctrl + S            Save Project (Atomic Checkpoint + WAL Flush)
-- Ctrl + E            Open Hardware Video Export Dialog
-- Ctrl + Z            Undo Last Operation
-- Ctrl + Y            Redo Last Operation
-- Left Arrow          Step Backward 1 Second (Shift+Left: 1 Frame)
-- Right Arrow         Step Forward 1 Second (Shift+Right: 1 Frame)
-- Home / End          Jump to Timeline Start / End
+4. SECURITY & PRIVACY GUARANTEE
+- All media analysis, rendering, stabilization, ONNX matting, Whisper transcription,
+  and local GGUF inference run 100% on-device with zero telemetry.
+- Optional third-party API keys entered in AI Settings are sealed via Windows DPAPI
+  (`CryptProtectData`) bound to your Windows user profile in `~/.reddart/ai_config.json`.
 
-5. DATA SAFETY & RECOVERY
-- Projects use an append-only Write-Ahead Log (.reddart.wal) with CRC32 checksums.
-- Unexpected process termination is automatically recovered via transaction replay.
-- Atomic temporary swaps prevent corrupted saves or 0-byte project files.
-
-6. OFFICIAL LINKS
+5. OFFICIAL LINKS & SUPPORT
 - Official Website: https://athbots.github.io/Reddart/
-- GitHub Repository: https://github.com/athbots/Reddart
-- Alpha Feedback: https://github.com/athbots/Reddart/issues
+- GitHub & Releases: https://github.com/athbots/Reddart/releases
+- Issue Tracker:     https://github.com/athbots/Reddart/issues
 ================================================================================
-

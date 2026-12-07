@@ -1,21 +1,23 @@
-# Reddart v1.5.0 Production Release: Phase V Studio Ecosystem, Offline AI Director & Real-Time CRDT Collaboration
+# Reddart v2.0.0 Commercial AI Edition: Built-In Pure-Rust Neural Brainpower, DPAPI Security & Studio Onboarding
 
-**Release Tag:** `v1.5.0`  
-**Distribution Archive:** `Reddart-v1.5.0-Windows-x86_64.zip`  
-**Binary Checksum (SHA-256):** `f0737d7e783c71e7594bbfdfc0a20aa6a9dccf51aa07c9058d4f894baa00c704`  
-**Archive Checksum (SHA-256):** `daa0bd5c61940dc1fc3b2811ec4e22e68c9c83667045425039b12ce1ed6e63bc`  
+**Release Tag:** `v2.0.0`  
+**Distribution Archive:** `Reddart-v2.0.0-Windows-x86_64.zip`  
+**Binary Checksum (SHA-256):** `e4e4eaee655e529f473a73db7932f35a21e33f2277cd887af2287af03ad4a5d7`  
+**Archive Checksum (SHA-256):** `8b79b5c734eeffef0a2d1241c6ba74e8734b85d7d7aa95a8993635cddef3154e`  
 **MSRV:** Rust 1.85.0 (2024 Edition)  
 
 ---
 
 ## 1. Verified Production Capabilities
 
-Reddart v1.5.0 completes all Phase V architectural milestones and ships the industry's first standalone 100% offline & optional BYOK autonomous AI Video Director alongside decentralized CRDT multi-user editing:
+Reddart v2.0.0 upgrades the AI stack to true in-process pure-Rust neural execution alongside commercial desktop onboarding, OS-native key protection, and installer packaging:
 
-### 100% Offline & BYOK Hybrid AI Video Director (`rd-agent` + `rd-ml`)
-- **Zero-Cloud Offline Editing (`AiBackend::OfflineBuiltIn`):** Multimodal offline analyzer extracts silence gaps, speech regions, scene cuts, audio beat/transient onsets, Shi-Tomasi/Lucas-Kanade/RANSAC camera shake scores, color exposure/white-balance diagnostics, and multi-signal highlight rankings locally.
-- **Local Speech-to-Text & Transcript Cutter:** Zero-cloud GGML Whisper discovery in `~/.reddart/models/`, FFmpeg `whisper` filter & `whisper-cli` JSON decoding, energy-VAD fallback, filler-word detection, and one-click transcript segment ripple cutting.
-- **Optional BYOK External Model Support:** Connect Local Ollama, Google Gemini, OpenAI / OpenAI-compatible endpoints, or Anthropic Claude with user-supplied API keys — falling back transparently to the Offline Built-in Director whenever unreachable.
+### Embedded Pure-Rust Neural Inference (`rd-ml` + `tract-onnx` + `candle`)
+- **Zero-Download ONNX Portrait Matting CNN (`EmbeddedPortraitMattingOnnx`):** Built-in 2-layer ONNX Opset-13 Convolutional Neural Network compiled & executed natively via `tract-onnx` with $O(1)$ Guided Image Filter refinement, plus plug-and-play external `.onnx` model support (MODNet / RMBG).
+- **In-Process Candle Whisper & GGUF Reasoning Engine:** Embedded HuggingFace `candle` runtime running both local Whisper Safetensors ASR and quantized Qwen2 / Qwen2.5 `.gguf` local LLMs (`AiBackend::BuiltInLocalLlm`) directly inside the desktop binary via embedded GGUF BPE tokenization â€” no Ollama server or external C++ runtime required.
+- **Zero-Cloud Offline Editing (`AiBackend::OfflineBuiltIn` + `DirectorConversationMemory`):** Multi-turn conversational context, signal-driven highlight/silence/beat/stabilization/color planning, and an automated Plan Critic & Verifier (`verify_and_critic_plan`).
+- **Windows DPAPI Secret Sealing (`rd-agent::secrets`):** Optional third-party API keys (`GoogleGemini`, `OpenAiCompatible`, `AnthropicClaude`) are encrypted at rest via `CryptProtectData` bound to the local Windows user profile and masked (`AIzâ€¢â€¢â€¢â€¢3456`) in Studio UI telemetry.
+- **Commercial Onboarding & Installer Suite:** Interactive first-run 60-Second AI Welcome Tour, Offline Neural Model Pack Manager, Privacy/EULA dialog, Inno Setup `installer/Reddart_Setup.iss`, and zero-dependency desktop installer/uninstaller scripts (`install_reddart.ps1` / `uninstall_reddart.ps1`).
 - **Simulation-Verified Compound Execution:** Every AI edit plan validates against a cloned timeline and executes right-to-left as a single WAL-journaled `Command::Compound` (`Ctrl+Z` undoable).
 
 ### Sandboxed WebAssembly (Wasm / WASI) Plugin Engine (Milestone 25)
@@ -30,10 +32,10 @@ Reddart v1.5.0 completes all Phase V architectural milestones and ships the indu
 ### Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync (Milestone 28)
 - **Decentralized Conflict-Free Sync (`rd-core::crdt` + `rd-collab`):** Hybrid Logical Clocks (`HlcTimestamp`), arbitrary-precision base-62 `FractionalIndex` track ordering, field-level `LwwRegister` convergence, resurrection-safe tombstones, `.reddart-crdt` CRC32 append-only delta WAL with torn-write recovery, serverless `reddart-p2p://offer/...` WebRTC SDP/ICE invite codes, non-blocking localhost/LAN `TcpP2pTransport` sockets, and Studio `LIVE SYNC` live peer cursors.
 
-### Full Phase I–IV Creative Foundation Preserved
+### Full Phase Iâ€“IV Creative Foundation Preserved
 - **Phase IV AI Creative Suite:** On-device Log-Mel VAD + SubRip/WebVTT Subtitles, $O(1)$ Guided Filter Neural Portrait Matting & Virtual Green Screen, Kalman/RTS Video Stabilization, and Princen-Bradley STFT Wiener Neural Audio Denoising.
-- **Phase I–III Core Engine:** Direct3D 12 / Vulkan DAG render compiler, 48 kHz WASAPI low-latency audio engine, Multi-GPU NVLink rendering, VST3/AU audio plugin hosting, AV1/HEVC hardware export, Optical Flow retiming, Nested Sequences, HDR/ACES color pipeline, and CRC32 WAL crash recovery.
-a
+- **Phase Iâ€“III Core Engine:** Direct3D 12 / Vulkan DAG render compiler, 48 kHz WASAPI low-latency audio engine, Multi-GPU NVLink rendering, VST3/AU audio plugin hosting, AV1/HEVC hardware export, Optical Flow retiming, Nested Sequences, HDR/ACES color pipeline, and CRC32 WAL crash recovery.
+
 ---
 
 ## 2. System Requirements & Hardware Compatibility
@@ -41,7 +43,7 @@ a
 ### Windows Specifications:
 - **Operating System:** Windows 10 (version 1903 or higher, 64-bit) or Windows 11.
 - **Processor:** 64-bit x86_64 CPU with SSE4.2 support (Intel 8th+ Gen, AMD Ryzen).
-- **Memory:** 16 GB DDR4/DDR5 RAM recommended for 4K and multi-layer nested workflows.
+- **Memory:** 16 GB DDR4/DDR5 RAM recommended for 4K, multi-layer nested workflows, and local GGUF LLM reasoning.
 - **Graphics Card:** DirectX 12 Feature Level 11_0 or Vulkan 1.2 compatible GPU (NVIDIA GTX 900+, AMD Radeon RX 400+, Intel UHD 600+).
 - **Audio Output:** WASAPI-compatible stereo output device.
 - **External Media Engine:** FFmpeg 6.0+ recommended in system `PATH` or `<app_dir>/bin/`.

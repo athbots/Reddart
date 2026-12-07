@@ -1,7 +1,7 @@
-//! Reddart v1.5.0 Master Demo & Per-Feature Showcase Video Generator
+//! Reddart v2.0.0 Master Demo & Per-Feature Showcase Video Generator
 //!
 //! Generates:
-//! 1. Upgraded v1.5.0 Master Walkthrough & Flagship Demos:
+//! 1. Upgraded v2.0.0 Master Walkthrough & Flagship Demos:
 //!    - `ready_to_use/Reddart_Master_Showcase.mp4` (1080p60, 32s)
 //!    - `ready_to_use/windows/Reddart_Master_Demo.mp4` (1080p60, 32s)
 //!    - `ready_to_use/windows/Reddart_Controlled_Walkthrough.mp4` (1080p60, 32s)
@@ -362,7 +362,7 @@ fn render_master_walkthrough_frame(fb: &mut Framebuffer, t: f32) {
         fb.draw_text(
             dx + 28,
             dy + 24,
-            "REDDART v1.5.0 HARDWARE & MASTER DELIVER",
+            "REDDART v2.0.0 HARDWARE & MASTER DELIVER",
             2,
             0,
             229,
@@ -431,8 +431,8 @@ fn write_feature_catalog(
     items: &[(feature_demos::FeatureSpec, f64)],
 ) -> anyhow::Result<()> {
     let mut md = String::from(
-        "# Reddart v1.5.0 Feature Showcase Video Library\n\n\
-Every meaningful feature in Reddart v1.5.0 has an updated high-definition (1920x1080 H.264 + 48 kHz Stereo AAC) demonstration video in this directory, generated deterministically by `cargo run --release -p record-demo`.\n\n\
+        "# Reddart v2.0.0 Feature Showcase Video Library\n\n\
+Every meaningful feature in Reddart v2.0.0 Commercial AI Edition has an updated high-definition (1920x1080 H.264 + 48 kHz Stereo AAC) demonstration video in this directory, generated deterministically by `cargo run --release -p record-demo`.\n\n\
 | # | Feature Demo Video | Size | Feature Summary | Source Modules |\n\
 |---|---|---|---|---|\n",
     );
@@ -465,7 +465,7 @@ fn main() -> anyhow::Result<()> {
         let win_demo_path = Path::new("ready_to_use/windows/Reddart_Windows_Demo.mp4");
 
         let audio_master = "aevalsrc=0.04*sin(2*PI*130.81*t)*exp(-0.3*mod(t\\,2))+0.03*sin(2*PI*261.63*t)+0.025*sin(2*PI*392.00*t)+0.02*sin(2*PI*523.25*t):s=48000:d=32.0";
-        println!("Rendering upgraded v1.5.0 Master Walkthrough (1080p60, 32.0s)...");
+        println!("Rendering upgraded v2.0.0 Master Walkthrough (1080p60, 32.0s)...");
         encode_mp4_with_audio(
             &ffmpeg,
             showcase_path,
@@ -481,7 +481,7 @@ fn main() -> anyhow::Result<()> {
         std::fs::copy(showcase_path, walkthrough_path)?;
 
         let audio_win = "aevalsrc=0.04*sin(2*PI*146.83*t)*exp(-0.25*mod(t\\,2))+0.03*sin(2*PI*293.66*t)+0.025*sin(2*PI*440.00*t):s=48000:d=24.0";
-        println!("Rendering upgraded v1.5.0 Windows Studio Demo (1080p60, 24.0s)...");
+        println!("Rendering upgraded v2.0.0 Windows Studio Demo (1080p60, 24.0s)...");
         encode_mp4_with_audio(
             &ffmpeg,
             win_demo_path,
@@ -513,6 +513,6 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
-    println!("All Reddart v1.5.0 demo & feature videos generated successfully!");
+    println!("All Reddart v2.0.0 demo & feature videos generated successfully!");
     Ok(())
 }
