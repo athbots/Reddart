@@ -285,4 +285,3 @@ mod tests {
         assert_eq!(unseal_api_key(secret), secret);
     }
 }
-
