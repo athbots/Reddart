@@ -603,13 +603,19 @@ impl MediaAnalyzer {
         media_path: impl AsRef<Path>,
         cfg: &AnalyzerConfig,
     ) -> Result<MediaAnalysisReport> {
-        let path = media_path.as_ref();
+        let raw_path = media_path.as_ref();
+        let resolved = rd_core::paths::resolve_asset_path(&raw_path.to_string_lossy())
+            .unwrap_or_else(|| raw_path.to_path_buf());
+        let path = resolved.as_path();
         if !path.exists() {
             anyhow::bail!("Media file does not exist: {}", path.display());
         }
 
+        let ffmpeg_bin = rd_core::paths::find_ffmpeg_executable()
+            .unwrap_or_else(|| std::path::PathBuf::from("ffmpeg"));
+
         // 1. Extract 16 kHz mono PCM via FFmpeg
-        let audio_out = Command::new("ffmpeg")
+        let audio_out = Command::new(&ffmpeg_bin)
             .args(["-v", "error", "-i"])
             .arg(path)
             .args(["-vn", "-f", "f32le", "-ar"])
@@ -632,7 +638,7 @@ impl MediaAnalyzer {
             cfg.visual_sample_width,
             cfg.visual_sample_height
         );
-        let mut child = Command::new("ffmpeg")
+        let mut child = Command::new(&ffmpeg_bin)
             .args(["-v", "error", "-i"])
             .arg(path)
             .args([

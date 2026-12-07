@@ -458,7 +458,7 @@ pub fn render_ai_director_panel(
 
                 match ai.backend_kind_idx {
                     1 => {
-                        ui.label("Local GGUF Model Path (blank = auto-detect in ~/.reddart/models):");
+                        ui.label("Local GGUF Model Path (blank = auto-detect in %LocalAppData%\\Reddart\\models):");
                         ui.horizontal(|ui| {
                             ui.text_edit_singleline(&mut ai.builtin_gguf_path);
                             if ui.small_button("Browse...").clicked()
@@ -600,7 +600,7 @@ pub fn render_ai_director_panel(
                         if ui.add_enabled(!ai.busy && !installed, egui::Button::new(label).small()).clicked() {
                             ai.busy = true;
                             ai.status_note = format!(
-                                "Downloading {} ({} MB) into ~/.reddart/models...",
+                                "Downloading {} ({} MB) into %LocalAppData%\\Reddart\\models...",
                                 spec.display_name, spec.size_mb
                             );
                             let (tx, rx) = mpsc::channel();

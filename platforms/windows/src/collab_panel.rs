@@ -46,13 +46,7 @@ impl Default for CollabStudioState {
 
 impl CollabStudioState {
     fn default_wal_path(project: &Project) -> PathBuf {
-        let base = std::env::var_os("USERPROFILE")
-            .or_else(|| std::env::var_os("HOME"))
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir);
-        base.join(".reddart")
-            .join("collab")
-            .join(format!("{}.reddart-crdt", project.id))
+        rd_core::paths::collab_dir().join(format!("{}.reddart-crdt", project.id))
     }
 
     /// Start hosting a P2P room (binds TCP DataChannel socket + creates serverless WebRTC Offer URI).

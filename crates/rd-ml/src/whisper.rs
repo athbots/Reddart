@@ -909,7 +909,9 @@ impl WhisperEngine {
                 "whisper=model='{}':language={}:format=json:destination='{}'",
                 escaped_model, lang, escaped_dest
             );
-            let status = Command::new("ffmpeg")
+            let ffmpeg_bin =
+                rd_core::paths::find_ffmpeg_executable().unwrap_or_else(|| PathBuf::from("ffmpeg"));
+            let status = Command::new(ffmpeg_bin)
                 .args(["-v", "error", "-y", "-i"])
                 .arg(media_path)
                 .args(["-vn", "-af", &filter, "-f", "null", "-"])
@@ -932,7 +934,9 @@ impl WhisperEngine {
         if let Some(cli) = crate::models::ModelManager::find_whisper_cli() {
             let wav_path = std::env::temp_dir().join(format!("reddart_wcli_{}.wav", temp_id));
             let prefix = std::env::temp_dir().join(format!("reddart_wcli_{}", temp_id));
-            let wav_ok = Command::new("ffmpeg")
+            let ffmpeg_bin =
+                rd_core::paths::find_ffmpeg_executable().unwrap_or_else(|| PathBuf::from("ffmpeg"));
+            let wav_ok = Command::new(ffmpeg_bin)
                 .args(["-v", "error", "-y", "-i"])
                 .arg(media_path)
                 .args(["-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le"])
@@ -1105,7 +1109,10 @@ impl WhisperEngine {
         use std::io::Read;
         use std::process::{Command, Stdio};
 
-        let path = media_path.as_ref();
+        let raw_path = media_path.as_ref();
+        let resolved = rd_core::paths::resolve_asset_path(&raw_path.to_string_lossy())
+            .unwrap_or_else(|| raw_path.to_path_buf());
+        let path = resolved.as_path();
         if !path.exists() {
             anyhow::bail!("Media file does not exist: {}", path.display());
         }
@@ -1129,7 +1136,9 @@ impl WhisperEngine {
             return Ok(segments);
         }
 
-        let mut child = Command::new("ffmpeg")
+        let ffmpeg_bin =
+            rd_core::paths::find_ffmpeg_executable().unwrap_or_else(|| PathBuf::from("ffmpeg"));
+        let mut child = Command::new(ffmpeg_bin)
             .arg("-v")
             .arg("error")
             .arg("-i")

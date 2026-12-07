@@ -647,32 +647,7 @@ pub fn resample_and_grade_frame(
 /// Resolve a clip source path against current working directory,
 /// environment overrides, standard sample asset directories, and parent directories.
 pub fn resolve_media_path(raw_path: &str) -> Option<PathBuf> {
-    let p = PathBuf::from(raw_path);
-    if p.exists() {
-        return Some(p);
-    }
-    if let Ok(sample_dir) = std::env::var("REDDART_SAMPLE_DIR") {
-        let candidate = PathBuf::from(sample_dir).join(&p);
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-    let candidates = [
-        PathBuf::from("samples").join(&p),
-        PathBuf::from("../samples").join(&p),
-        PathBuf::from("ready_to_use/windows/samples").join(&p),
-        PathBuf::from("ready_to_use/windows").join(&p),
-        PathBuf::from("ready_to_use").join(&p),
-        PathBuf::from("../ready_to_use/windows/samples").join(&p),
-        PathBuf::from("../../ready_to_use/windows/samples").join(&p),
-        PathBuf::from("../../../ready_to_use/windows/samples").join(&p),
-    ];
-    for candidate in &candidates {
-        if candidate.exists() {
-            return Some(candidate.clone());
-        }
-    }
-    None
+    rd_core::paths::resolve_asset_path(raw_path)
 }
 
 /// Mix audio from all enabled tracks of the project into a 48 kHz stereo 32-bit float PCM file.
@@ -1079,84 +1054,12 @@ pub fn supports_12bit(encoder: &str) -> bool {
 /// 3. Local `bin/ffmpeg.exe`
 /// 4. System PATH
 pub fn find_ffmpeg_executable() -> Option<PathBuf> {
-    if let Ok(exe_path) = std::env::current_exe() {
-        if let Some(exe_dir) = exe_path.parent() {
-            let bin_name = if cfg!(windows) {
-                "ffmpeg.exe"
-            } else {
-                "ffmpeg"
-            };
-            let bin_sub = exe_dir.join("bin").join(bin_name);
-            if bin_sub.exists() {
-                return Some(bin_sub);
-            }
-            let adjacent = exe_dir.join(bin_name);
-            if adjacent.exists() {
-                return Some(adjacent);
-            }
-        }
-    }
-    let local_bin = PathBuf::from(if cfg!(windows) {
-        "bin/ffmpeg.exe"
-    } else {
-        "bin/ffmpeg"
-    });
-    if local_bin.exists() {
-        return Some(local_bin);
-    }
-    let probe = std::process::Command::new("ffmpeg")
-        .arg("-version")
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
-    if probe {
-        Some(PathBuf::from("ffmpeg"))
-    } else {
-        None
-    }
+    rd_core::paths::find_ffmpeg_executable()
 }
 
-/// Locate the FFprobe executable by checking:
-/// 1. `<current_exe_dir>/bin/ffprobe.exe` (or `ffprobe` on Unix)
-/// 2. `<current_exe_dir>/ffprobe.exe`
-/// 3. Local `bin/ffprobe.exe`
-/// 4. System PATH
+/// Locate the FFprobe executable via [`rd_core::paths::find_ffprobe_executable`].
 pub fn find_ffprobe_executable() -> Option<PathBuf> {
-    if let Ok(exe_path) = std::env::current_exe() {
-        if let Some(exe_dir) = exe_path.parent() {
-            let bin_name = if cfg!(windows) {
-                "ffprobe.exe"
-            } else {
-                "ffprobe"
-            };
-            let bin_sub = exe_dir.join("bin").join(bin_name);
-            if bin_sub.exists() {
-                return Some(bin_sub);
-            }
-            let adjacent = exe_dir.join(bin_name);
-            if adjacent.exists() {
-                return Some(adjacent);
-            }
-        }
-    }
-    let local_bin = PathBuf::from(if cfg!(windows) {
-        "bin/ffprobe.exe"
-    } else {
-        "bin/ffprobe"
-    });
-    if local_bin.exists() {
-        return Some(local_bin);
-    }
-    let probe = std::process::Command::new("ffprobe")
-        .arg("-version")
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
-    if probe {
-        Some(PathBuf::from("ffprobe"))
-    } else {
-        None
-    }
+    rd_core::paths::find_ffprobe_executable()
 }
 
 /// Returns true if both `ffmpeg` and `ffprobe` executables are installed and runnable.

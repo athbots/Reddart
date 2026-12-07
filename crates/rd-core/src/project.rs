@@ -157,8 +157,7 @@ impl Project {
         for track in self.timeline.tracks() {
             for clip in track.clips() {
                 if let Some(src) = clip.source_path() {
-                    let path = std::path::PathBuf::from(src);
-                    if !path.exists() {
+                    if crate::paths::resolve_asset_path(src).is_none() {
                         missing.push(MissingMediaItem {
                             clip_id: clip.id,
                             track_id: track.id,

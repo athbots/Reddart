@@ -14,6 +14,7 @@ pub mod command;
 pub mod crdt;
 pub mod journal;
 pub mod keyframe;
+pub mod paths;
 pub mod project;
 pub mod timeline;
 pub mod track;
