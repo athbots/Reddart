@@ -11,7 +11,8 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 
 use rd_agent::{
-    AgentEditPlan, AgentExecutor, AiBackend, AiDirectorPlanner, AiProviderConfig, LlmClient,
+    AgentEditPlan, AgentExecutor, AiBackend, AiDirectorPlanner, AiProviderConfig,
+    DirectorConversationMemory, LlmClient, PlanVerificationReport, mask_api_key,
 };
 use rd_core::ClipKind;
 use rd_ml::{
@@ -26,7 +27,16 @@ pub enum AiWorkerMessage {
         transcript: Vec<CaptionSegment>,
         note: String,
     },
-    PlanReady(Result<AgentEditPlan, String>),
+    PlanReady(
+        Result<
+            (
+                AgentEditPlan,
+                PlanVerificationReport,
+                DirectorConversationMemory,
+            ),
+            String,
+        >,
+    ),
     ConnectionTested(Result<String, String>),
     ModelDownloaded(Result<PathBuf, String>),
 }
@@ -36,6 +46,7 @@ pub struct AiStudioState {
     pub prompt_input: String,
     pub provider_config: AiProviderConfig,
     pub backend_kind_idx: usize,
+    pub builtin_gguf_path: String,
     pub ollama_endpoint: String,
     pub ollama_model: String,
     pub openai_base_url: String,
@@ -50,6 +61,8 @@ pub struct AiStudioState {
     pub transcript: Vec<CaptionSegment>,
     pub selected_segments: Vec<bool>,
     pub pending_plan: Option<AgentEditPlan>,
+    pub last_verification: Option<PlanVerificationReport>,
+    pub conversation_memory: DirectorConversationMemory,
     pub status_note: String,
     pub busy: bool,
     pub backend_status: OfflineBackendStatus,
@@ -59,6 +72,7 @@ pub struct AiStudioState {
 impl Default for AiStudioState {
     fn default() -> Self {
         let cfg = AiProviderConfig::load_default();
+        let mut builtin_gguf_path = String::new();
         let mut ollama_endpoint = "http://127.0.0.1:11434".to_string();
         let mut ollama_model = "qwen2.5:7b".to_string();
         let mut openai_base_url = "https://api.openai.com/v1".to_string();
@@ -71,7 +85,10 @@ impl Default for AiStudioState {
 
         let backend_kind_idx = match &cfg.active_backend {
             AiBackend::OfflineBuiltIn => 0,
-            AiBackend::BuiltInLocalLlm { .. } => 1,
+            AiBackend::BuiltInLocalLlm { model_path } => {
+                builtin_gguf_path = model_path.clone();
+                1
+            }
             AiBackend::LocalOllama { endpoint, model } => {
                 ollama_endpoint = endpoint.clone();
                 ollama_model = model.clone();
@@ -116,6 +133,7 @@ impl Default for AiStudioState {
                 "Auto edit: cut pauses, stabilize, clean audio, color balance, add captions".into(),
             provider_config: cfg,
             backend_kind_idx,
+            builtin_gguf_path,
             ollama_endpoint,
             ollama_model,
             openai_base_url,
@@ -130,7 +148,9 @@ impl Default for AiStudioState {
             transcript: Vec::new(),
             selected_segments: Vec::new(),
             pending_plan: None,
-            status_note: "100% Offline Built-in AI Director ready. Zero internet required.".into(),
+            last_verification: None,
+            conversation_memory: DirectorConversationMemory::default(),
+            status_note: "100% Offline Built-in AI + ONNX Neural Engine ready.".into(),
             busy: false,
             backend_status,
             worker_rx: None,
@@ -143,7 +163,7 @@ impl AiStudioState {
     pub fn sync_provider_config(&mut self) {
         self.provider_config.active_backend = match self.backend_kind_idx {
             1 => AiBackend::BuiltInLocalLlm {
-                model_path: String::new(),
+                model_path: self.builtin_gguf_path.clone(),
             },
             2 => AiBackend::LocalOllama {
                 endpoint: self.ollama_endpoint.clone(),
@@ -184,13 +204,20 @@ impl AiStudioState {
                         self.transcript = transcript;
                         self.status_note = note;
                     }
-                    AiWorkerMessage::PlanReady(Ok(plan)) => {
+                    AiWorkerMessage::PlanReady(Ok((plan, report, updated_memory))) => {
                         self.status_note = format!(
-                            "Plan ready via {}: {} action(s)",
+                            "Plan ready via {}: {} action(s){}",
                             plan.provider_used,
-                            plan.actions.len()
+                            plan.actions.len(),
+                            if report.estimated_time_saved_s > 0.05 {
+                                format!(" (est. -{:.1}s dead air)", report.estimated_time_saved_s)
+                            } else {
+                                String::new()
+                            }
                         );
                         self.pending_plan = Some(plan);
+                        self.last_verification = Some(report);
+                        self.conversation_memory = updated_memory;
                     }
                     AiWorkerMessage::PlanReady(Err(err)) => {
                         self.status_note = format!("AI planning error: {}", err);
@@ -202,8 +229,7 @@ impl AiStudioState {
                         self.status_note = format!("Connection test failed: {}", err);
                     }
                     AiWorkerMessage::ModelDownloaded(Ok(path)) => {
-                        self.backend_status.installed_whisper_models =
-                            ModelManager::discover_whisper_models();
+                        self.backend_status = ModelManager::probe_backend_status();
                         self.status_note = format!("Downloaded offline model: {}", path.display());
                     }
                     AiWorkerMessage::ModelDownloaded(Err(err)) => {
@@ -302,6 +328,7 @@ impl AiStudioState {
         let proj_clone = project.clone();
         let analysis = self.last_analysis.clone();
         let transcript = self.transcript.clone();
+        let mut memory = self.conversation_memory.clone();
 
         self.busy = true;
         self.status_note = format!("Planning via {}...", cfg.active_backend.display_name());
@@ -310,9 +337,16 @@ impl AiStudioState {
         self.worker_rx = Some(rx);
 
         std::thread::spawn(move || {
-            let res =
-                AiDirectorPlanner::plan(&prompt, &proj_clone, analysis.as_ref(), &transcript, &cfg)
-                    .map_err(|e| e.to_string());
+            let res = AiDirectorPlanner::plan_with_memory(
+                &prompt,
+                &proj_clone,
+                analysis.as_ref(),
+                &transcript,
+                &cfg,
+                &mut memory,
+            )
+            .map(|(plan, report)| (plan, report, memory))
+            .map_err(|e| e.to_string());
             let _ = tx.send(AiWorkerMessage::PlanReady(res));
         });
     }
@@ -406,11 +440,12 @@ pub fn render_ai_director_panel(
         if ai.show_settings {
             ui.group(|ui| {
                 let backend_labels = [
-                    "Offline Built-in Director (Zero Internet)",
-                    "Offline Local Ollama (localhost)",
-                    "User API Key · Google Gemini",
-                    "User API Key · OpenAI / Compatible",
-                    "User API Key · Anthropic Claude",
+                    "Built-in Offline Multimodal NLU + ONNX CNN (Instant)",
+                    "Built-in In-Process GGUF Brain (Qwen2.5, Zero Server)",
+                    "Offline Local Ollama (localhost:11434)",
+                    "User API Key · Google Gemini (DPAPI Sealed)",
+                    "User API Key · OpenAI / Compatible (DPAPI Sealed)",
+                    "User API Key · Anthropic Claude (DPAPI Sealed)",
                 ];
                 ui.label("Reasoning Model Backend:");
                 egui::ComboBox::from_id_salt("ai_backend_combo")
@@ -423,34 +458,64 @@ pub fn render_ai_director_panel(
 
                 match ai.backend_kind_idx {
                     1 => {
+                        ui.label("Local GGUF Model Path (blank = auto-detect in ~/.reddart/models):");
+                        ui.horizontal(|ui| {
+                            ui.text_edit_singleline(&mut ai.builtin_gguf_path);
+                            if ui.small_button("Browse...").clicked()
+                                && let Some(p) = rfd::FileDialog::new()
+                                    .add_filter("GGUF Models", &["gguf"])
+                                    .pick_file()
+                            {
+                                ai.builtin_gguf_path = p.to_string_lossy().into_owned();
+                            }
+                        });
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "Detected GGUF models on disk: {}",
+                                ai.backend_status.installed_gguf_models.len()
+                            ))
+                            .size(10.0)
+                            .color(egui::Color32::from_rgb(52, 211, 153)),
+                        );
+                    }
+                    2 => {
                         ui.label("Ollama Endpoint:");
                         ui.text_edit_singleline(&mut ai.ollama_endpoint);
                         ui.label("Model Name:");
                         ui.text_edit_singleline(&mut ai.ollama_model);
                     }
-                    2 => {
-                        ui.label("Gemini API Key (stored locally):");
+                    3 => {
+                        ui.label(format!(
+                            "Gemini API Key (DPAPI encrypted on save · active: {}):",
+                            mask_api_key(&ai.gemini_key)
+                        ));
                         ui.add(egui::TextEdit::singleline(&mut ai.gemini_key).password(true));
                         ui.label("Model:");
                         ui.text_edit_singleline(&mut ai.gemini_model);
                     }
-                    3 => {
+                    4 => {
                         ui.label("API Base URL:");
                         ui.text_edit_singleline(&mut ai.openai_base_url);
-                        ui.label("API Key (stored locally):");
+                        ui.label(format!(
+                            "API Key (DPAPI encrypted on save · active: {}):",
+                            mask_api_key(&ai.openai_key)
+                        ));
                         ui.add(egui::TextEdit::singleline(&mut ai.openai_key).password(true));
                         ui.label("Model:");
                         ui.text_edit_singleline(&mut ai.openai_model);
                     }
-                    4 => {
-                        ui.label("Anthropic API Key (stored locally):");
+                    5 => {
+                        ui.label(format!(
+                            "Anthropic API Key (DPAPI encrypted on save · active: {}):",
+                            mask_api_key(&ai.claude_key)
+                        ));
                         ui.add(egui::TextEdit::singleline(&mut ai.claude_key).password(true));
                         ui.label("Model:");
                         ui.text_edit_singleline(&mut ai.claude_model);
                     }
                     _ => {
                         ui.label(
-                            egui::RichText::new("Runs 100% locally with zero API keys or internet.")
+                            egui::RichText::new("Runs 100% locally with zero API keys, servers, or internet.")
                                 .size(10.5)
                                 .color(egui::Color32::from_rgb(148, 163, 184)),
                         );
@@ -486,35 +551,68 @@ pub fn render_ai_director_panel(
 
                 ui.separator();
                 ui.label(
-                    egui::RichText::new("OFFLINE WHISPER NEURAL SPEECH MODELS")
+                    egui::RichText::new("EMBEDDED NEURAL & OFFLINE MODEL PACK")
                         .strong()
                         .size(10.5),
                 );
                 ui.label(
                     egui::RichText::new(format!(
-                        "Cached Models: {} | FFmpeg Whisper: {}",
+                        "Embedded ONNX CNN: {} | External ONNX: {} | GGUF LLMs: {}",
+                        if ai.backend_status.embedded_onnx_cnn_ready {
+                            "Active"
+                        } else {
+                            "Unavailable"
+                        },
+                        ai.backend_status.installed_onnx_models.len(),
+                        ai.backend_status.installed_gguf_models.len()
+                    ))
+                    .size(10.0)
+                    .color(egui::Color32::from_rgb(52, 211, 153)),
+                );
+                ui.label(
+                    egui::RichText::new(format!(
+                        "Whisper Models: {} GGML / {} Candle | FFmpeg Whisper: {}",
                         ai.backend_status.installed_whisper_models.len(),
+                        ai.backend_status.installed_candle_whisper_dirs.len(),
                         if ai.backend_status.ffmpeg_whisper_supported {
                             "Ready"
                         } else {
-                            "VAD Fallback"
+                            "VAD / Whisper CLI"
                         }
                     ))
                     .size(10.0),
                 );
-                if ui.small_button("Download Whisper Tiny EN (32 MB)").clicked() && !ai.busy {
-                    if let Some(spec) = ModelManager::whisper_catalog().into_iter().next() {
-                        ai.busy = true;
-                        ai.status_note = "Downloading Whisper Tiny EN into ~/.reddart/models...".into();
-                        let (tx, rx) = mpsc::channel();
-                        ai.worker_rx = Some(rx);
-                        std::thread::spawn(move || {
-                            let res = ModelManager::download_model_to_cache(&spec)
-                                .map_err(|e| e.to_string());
-                            let _ = tx.send(AiWorkerMessage::ModelDownloaded(res));
-                        });
+                ui.horizontal_wrapped(|ui| {
+                    for spec in ModelManager::full_catalog().into_iter().filter(|s| {
+                        matches!(
+                            s.id.as_str(),
+                            "whisper-tiny.en-q5_1"
+                                | "modnet-portrait-matting"
+                                | "qwen2.5-0.5b-instruct-q4_k_m"
+                        )
+                    }) {
+                        let installed = ai.backend_status.models_dir.join(&spec.filename).exists();
+                        let label = if installed {
+                            format!("✓ {} ({} MB)", spec.id, spec.size_mb)
+                        } else {
+                            format!("⬇ Get {} ({} MB)", spec.id, spec.size_mb)
+                        };
+                        if ui.add_enabled(!ai.busy && !installed, egui::Button::new(label).small()).clicked() {
+                            ai.busy = true;
+                            ai.status_note = format!(
+                                "Downloading {} ({} MB) into ~/.reddart/models...",
+                                spec.display_name, spec.size_mb
+                            );
+                            let (tx, rx) = mpsc::channel();
+                            ai.worker_rx = Some(rx);
+                            std::thread::spawn(move || {
+                                let res = ModelManager::download_model_to_cache(&spec)
+                                    .map_err(|e| e.to_string());
+                                let _ = tx.send(AiWorkerMessage::ModelDownloaded(res));
+                            });
+                        }
                     }
-                }
+                });
             });
             ui.add_space(6.0);
         }
@@ -637,6 +735,24 @@ pub fn render_ai_director_panel(
                 }
                 for (idx, desc) in plan.step_descriptions().iter().enumerate() {
                     ui.label(egui::RichText::new(format!("{}. {}", idx + 1, desc)).size(10.5));
+                }
+                if let Some(ref rep) = ai.last_verification {
+                    if rep.estimated_time_saved_s > 0.05 || !rep.warnings.is_empty() {
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "Critic Check: {:.1}s silence trimmed | {} deduplicated | {}",
+                                rep.estimated_time_saved_s,
+                                rep.deduplicated_actions,
+                                if rep.warnings.is_empty() {
+                                    "Timeline Safe".to_string()
+                                } else {
+                                    rep.warnings.join("; ")
+                                }
+                            ))
+                            .size(10.0)
+                            .color(egui::Color32::from_rgb(52, 211, 153)),
+                        );
+                    }
                 }
                 ui.horizontal(|ui| {
                     if ui.button("✅ Apply to Timeline (Ctrl+Z Undo)").clicked() {
