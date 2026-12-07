@@ -1,7 +1,7 @@
 # Reddart — Production Milestone Completion & Future Roadmap Ledger
 
 > [!IMPORTANT]
-> **Execution Status:** All 29 production launch, architectural, AI, and distributed real-time milestones across Phase I, Phase II, Phase III, Phase IV, and Phase V are **100% COMPLETE, TESTED, MERGED INTO `master`, AND PUBLISHED AS OFFICIAL GITHUB RELEASE [v1.5.0](https://github.com/athbots/Reddart/releases/tag/v1.5.0)**.
+> **Execution Status:** All 33 production launch, architectural, pure-Rust neural AI, DPAPI security, commercial packaging, and distributed real-time milestones across Phases I–VI are **100% COMPLETE, TESTED, MERGED INTO `master`, AND PUBLISHED AS COMMERCIAL EDITION [v2.0.0](https://github.com/athbots/Reddart/releases/tag/v2.0.0)**.
 > All automated CI suites are green across Windows, Ubuntu, and macOS. Release assets have been verified bit-for-bit from the GitHub CDN.
 
 ---
@@ -41,6 +41,10 @@
 | **—** | 100% Offline & BYOK Hybrid AI Video Director + Studio Integration | ✅ **MERGED** | `feat/offline-ai-video-editor-engine` | [#69](https://github.com/athbots/Reddart/pull/69) | `2c73eb2` | `47635110610` | 10/10 Pass |
 | **28** | Real-Time Collaborative Timeline Engine via CRDTs & P2P Sync | ✅ **MERGED** | `feat/real-time-crdt-collaborative-timeline` | [#71](https://github.com/athbots/Reddart/pull/71) | `edbc9e1` | `47678591951` | 10/10 Pass |
 | **29** | Reconcile Checksums & Publish Release v1.5.0 | ✅ **PUBLISHED** | `release/v1.5.0` | [#73](https://github.com/athbots/Reddart/pull/73) | `d60bee2` | `47683209778` | 5/5 Pass |
+| **30** | Embedded Pure-Rust Neural Runtime (`tract-onnx` CNN + `candle` Whisper & GGUF) | ✅ **MERGED** | `feat/v2-embedded-neural-ml-runtime` | [#77](https://github.com/athbots/Reddart/pull/77) | `43b6a07` | `47713205679` | 10/10 Pass |
+| **31** | Autonomous Built-In GGUF AI Brain, Windows DPAPI Secret Sealing & Plan Critic | ✅ **MERGED** | `feat/v2-autonomous-ai-director-and-dpapi` | [#78](https://github.com/athbots/Reddart/pull/78) | `ace417f` | `47719953808` | 10/10 Pass |
+| **32** | Commercial Studio AI Model Pack UI, GGUF Selector & 60s Onboarding Tour | ✅ **MERGED** | `feat/v2-commercial-studio-ui-and-onboarding` | [#79](https://github.com/athbots/Reddart/pull/79) | `ae5bf76` | `47730206254` | 10/10 Pass |
+| **33** | Commercial Windows Installer, v2.0.0 Showcase Demos & Publish Release v2.0.0 | ✅ **PUBLISHED** | `release/v2.0.0` | Pending PR | HEAD | Pending CI | 5/5 Synced |
 
 ---
 

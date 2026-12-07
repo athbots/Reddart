@@ -419,7 +419,7 @@ checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
 name = "benchmark"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "pollster",
  "rd-core",
@@ -3604,7 +3604,7 @@ dependencies = [
 
 [[package]]
 name = "rd-agent"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "log",
@@ -3622,7 +3622,7 @@ dependencies = [
 
 [[package]]
 name = "rd-android"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "log",
@@ -3639,7 +3639,7 @@ dependencies = [
 
 [[package]]
 name = "rd-apple"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "log",
  "parking_lot",
@@ -3657,7 +3657,7 @@ dependencies = [
 
 [[package]]
 name = "rd-audio"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "cpal",
@@ -3670,7 +3670,7 @@ dependencies = [
 
 [[package]]
 name = "rd-collab"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "log",
  "rd-core",
@@ -3682,7 +3682,7 @@ dependencies = [
 
 [[package]]
 name = "rd-core"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "log",
  "serde",
@@ -3693,7 +3693,7 @@ dependencies = [
 
 [[package]]
 name = "rd-decode"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "log",
@@ -3706,7 +3706,7 @@ dependencies = [
 
 [[package]]
 name = "rd-effects"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "log",
@@ -3719,7 +3719,7 @@ dependencies = [
 
 [[package]]
 name = "rd-export"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "log",
  "rd-audio",
@@ -3735,7 +3735,7 @@ dependencies = [
 
 [[package]]
 name = "rd-ml"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -3759,7 +3759,7 @@ dependencies = [
 
 [[package]]
 name = "rd-render"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3782,7 +3782,7 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 
 [[package]]
 name = "record-demo"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "env_logger",
@@ -3798,7 +3798,7 @@ dependencies = [
 
 [[package]]
 name = "reddart-windows"
-version = "1.5.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "bytemuck",

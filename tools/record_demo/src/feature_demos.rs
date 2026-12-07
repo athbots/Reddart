@@ -1,4 +1,4 @@
-//! Dedicated 1080p feature showcase video suite covering every unique capability in Reddart v1.5.0.
+//! Dedicated 1080p feature showcase video suite covering every unique capability in Reddart v2.0.0.
 
 use std::path::Path;
 
@@ -47,27 +47,27 @@ pub const FEATURE_SPECS: [FeatureSpec; 15] = [
     FeatureSpec {
         id: 4,
         filename: "04_Offline_AI_Video_Director_And_BYOK.mp4",
-        title: "100% OFFLINE AI VIDEO DIRECTOR + OPTIONAL BYOK MODELS",
-        subtitle: "Zero Mandatory Cloud | Ollama / Gemini / OpenAI / Claude + Compound Ctrl+Z",
-        crate_ref: "rd-agent::{provider,planner,executor} + rd-ml::analyzer",
+        title: "100% OFFLINE BUILT-IN GGUF AI BRAIN + DPAPI BYOK",
+        subtitle: "Candle Qwen2.5 GGUF | Multimodal Plan Critic | DPAPI Sealed API Keys",
+        crate_ref: "rd-agent::{provider,planner,secrets} + rd-ml::neural_runtime",
         active_tab: 4,
         audio_freq_base: 293.66,
     },
     FeatureSpec {
         id: 5,
         filename: "05_Local_Whisper_STT_And_Transcript_Cutter.mp4",
-        title: "LOCAL WHISPER STT, TRANSCRIPT CUTTER & GPU SDF TITLES",
-        subtitle: "80-Ch Log-Mel VAD | GGML Models | Filler Removal | SRT/VTT Export",
-        crate_ref: "rd-ml::{whisper,models,captions} + rd-render::text",
+        title: "CANDLE WHISPER STT, TRANSCRIPT CUTTER & GPU SDF TITLES",
+        subtitle: "In-Process Candle Whisper + GGML | Filler Removal | SRT/VTT Export",
+        crate_ref: "rd-ml::{whisper,neural_runtime,captions} + rd-render::text",
         active_tab: 3,
         audio_freq_base: 311.13,
     },
     FeatureSpec {
         id: 6,
         filename: "06_Neural_Portrait_Matting_And_GreenScreen.mp4",
-        title: "NEURAL PORTRAIT MATTING & VIRTUAL GREEN SCREEN",
-        subtitle: "O(1) Guided Filter | 3-Level Trimap | Despill + Bokeh Background",
-        crate_ref: "rd-ml::segmentation + rd-effects + compositor",
+        title: "ONNX NEURAL PORTRAIT MATTING & VIRTUAL GREEN SCREEN",
+        subtitle: "tract-onnx CNN | O(1) Guided Filter | Despill + Bokeh Background",
+        crate_ref: "rd-ml::{neural_runtime,segmentation} + rd-effects + compositor",
         active_tab: 0,
         audio_freq_base: 329.63,
     },

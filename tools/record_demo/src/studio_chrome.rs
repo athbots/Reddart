@@ -1,4 +1,4 @@
-//! Shared Reddart v1.5.0 Desktop Studio chrome renderer for demo & feature showcase videos.
+//! Shared Reddart v2.0.0 Desktop Studio chrome renderer for demo & feature showcase videos.
 
 use crate::canvas::{Framebuffer, WIDTH};
 
@@ -12,7 +12,7 @@ pub const STUDIO_TABS: [&str; 7] = [
     "DELIVER",
 ];
 
-/// Draw Reddart v1.5.0 top bar, navigation deck, and right inspector header.
+/// Draw Reddart v2.0.0 top bar, navigation deck, and right inspector header.
 pub fn draw_studio_header(
     fb: &mut Framebuffer,
     active_tab: usize,
@@ -28,7 +28,7 @@ pub fn draw_studio_header(
     fb.draw_text(
         38,
         14,
-        "Reddart Studio v1.5.0 - Feature_Showcase.reddart (D3D12 | 48kHz WASAPI | CRDT WAL)",
+        "Reddart Studio v2.0.0 - Commercial AI Edition (D3D12 | Candle GGUF | ONNX CNN)",
         1,
         205,
         212,

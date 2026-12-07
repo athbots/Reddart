@@ -99,6 +99,8 @@ function Stage-DistributionPackage ($StagingPath, $BinaryPath = $TargetRelease) 
     Copy-Item (Join-Path $RootDir "LICENSE-APACHE") -Destination $StagingPath -Force
     Copy-Item (Join-Path $RootDir "ready_to_use\windows\register_file_association.bat") -Destination $StagingPath -Force
     Copy-Item (Join-Path $RootDir "ready_to_use\windows\unregister_file_association.bat") -Destination $StagingPath -Force
+    Copy-Item (Join-Path $RootDir "ready_to_use\windows\install_reddart.ps1") -Destination $StagingPath -Force
+    Copy-Item (Join-Path $RootDir "ready_to_use\windows\uninstall_reddart.ps1") -Destination $StagingPath -Force
 
     # Recursively copy complete samples directory (footage, audio, projects, licenses)
     $SamplesSource = Join-Path $RootDir "ready_to_use\windows\samples"
