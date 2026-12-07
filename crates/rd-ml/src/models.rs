@@ -62,19 +62,9 @@ pub struct OfflineBackendStatus {
 pub struct ModelManager;
 
 impl ModelManager {
-    /// Resolve the local model storage directory (`REDDART_MODELS_DIR` or `~/.reddart/models`).
+    /// Resolve the local model storage directory (`REDDART_MODELS_DIR`, `<LocalAppData>\Reddart\models`, or `~/.reddart/models`).
     pub fn models_dir() -> PathBuf {
-        if let Ok(env_dir) = std::env::var("REDDART_MODELS_DIR") {
-            let trimmed = env_dir.trim();
-            if !trimmed.is_empty() {
-                return PathBuf::from(trimmed);
-            }
-        }
-        let home = std::env::var("USERPROFILE")
-            .or_else(|_| std::env::var("HOME"))
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| std::env::temp_dir());
-        home.join(".reddart").join("models")
+        rd_core::paths::models_dir()
     }
 
     /// Built-in catalog of open-weights offline Whisper models (ggerganov/whisper.cpp).
@@ -145,14 +135,25 @@ impl ModelManager {
         catalog
     }
 
+    fn model_search_dirs() -> Vec<PathBuf> {
+        let mut search_dirs = vec![Self::models_dir()];
+        if let Some(legacy) = rd_core::paths::legacy_user_dir() {
+            search_dirs.push(legacy.join("models"));
+        }
+        search_dirs.push(PathBuf::from("models"));
+        search_dirs.push(PathBuf::from("assets/models"));
+        if let Ok(exe) = std::env::current_exe()
+            && let Some(exe_dir) = exe.parent()
+        {
+            search_dirs.push(exe_dir.join("models"));
+            search_dirs.push(exe_dir.join("assets").join("models"));
+        }
+        search_dirs
+    }
+
     fn scan_files_matching(exts: &[&str], contains: Option<&str>) -> Vec<PathBuf> {
         let mut found = Vec::new();
-        let search_dirs = [
-            Self::models_dir(),
-            PathBuf::from("models"),
-            PathBuf::from("assets/models"),
-        ];
-        for dir in &search_dirs {
+        for dir in &Self::model_search_dirs() {
             if let Ok(entries) = std::fs::read_dir(dir) {
                 for entry in entries.flatten() {
                     let path = entry.path();
@@ -198,12 +199,7 @@ impl ModelManager {
     /// Scan `models_dir()` for in-process Candle Whisper directories (`config.json` + `tokenizer.json` + `model.safetensors`).
     pub fn discover_candle_whisper_dirs() -> Vec<PathBuf> {
         let mut found = Vec::new();
-        let search_dirs = [
-            Self::models_dir(),
-            PathBuf::from("models"),
-            PathBuf::from("assets/models"),
-        ];
-        for root in &search_dirs {
+        for root in &Self::model_search_dirs() {
             if let Ok(entries) = std::fs::read_dir(root) {
                 for entry in entries.flatten() {
                     let p = entry.path();
@@ -297,9 +293,11 @@ impl ModelManager {
         models.into_iter().next()
     }
 
-    /// Check whether the host FFmpeg binary was compiled with `--enable-whisper`.
+    /// Check whether the resolved FFmpeg binary was compiled with `--enable-whisper`.
     pub fn has_ffmpeg_whisper() -> bool {
-        let output = Command::new("ffmpeg")
+        let ffmpeg_bin =
+            rd_core::paths::find_ffmpeg_executable().unwrap_or_else(|| PathBuf::from("ffmpeg"));
+        let output = Command::new(ffmpeg_bin)
             .args(["-hide_banner", "-h", "filter=whisper"])
             .output();
         if let Ok(out) = output {
@@ -310,8 +308,16 @@ impl ModelManager {
         }
     }
 
-    /// Locate a standalone `whisper-cli` or `whisper-cpp` executable on PATH if installed.
+    /// Locate a standalone `whisper-cli` or `whisper-cpp` executable relative to the app bundle or PATH.
     pub fn find_whisper_cli() -> Option<PathBuf> {
+        for (stem, env_key) in [
+            ("whisper-cli", Some("REDDART_WHISPER_CLI")),
+            ("whisper-cpp", None),
+        ] {
+            if let Some(p) = rd_core::paths::find_bundled_tool(stem, env_key) {
+                return Some(p);
+            }
+        }
         let candidates = if cfg!(windows) {
             ["whisper-cli.exe", "whisper-cpp.exe", "main.exe"]
         } else {

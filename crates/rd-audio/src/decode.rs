@@ -7,16 +7,19 @@ use std::process::{Command, Stdio};
 
 /// Extract and decode the audio stream of a media file into 48 kHz stereo 32-bit floating-point PCM.
 pub fn decode_audio_to_pcm(path: impl AsRef<Path>) -> Result<Vec<f32>> {
-    let path = path.as_ref();
-    if !path.exists() {
+    let raw_path = path.as_ref();
+    let resolved = rd_core::paths::resolve_asset_path(&raw_path.to_string_lossy());
+    let Some(path) = resolved else {
         return Ok(Vec::new());
-    }
+    };
 
-    let mut child = Command::new("ffmpeg")
+    let ffmpeg_bin = rd_core::paths::find_ffmpeg_executable()
+        .unwrap_or_else(|| std::path::PathBuf::from("ffmpeg"));
+    let mut child = Command::new(ffmpeg_bin)
         .arg("-v")
         .arg("error")
         .arg("-i")
-        .arg(path)
+        .arg(&path)
         .arg("-vn")
         .arg("-f")
         .arg("f32le")

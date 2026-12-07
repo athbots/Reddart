@@ -135,23 +135,23 @@ impl Default for AiProviderConfig {
 }
 
 impl AiProviderConfig {
-    /// Resolve default local AI config path (`REDDART_AI_CONFIG` or `~/.reddart/ai_config.json`).
+    /// Resolve default local AI config path (`REDDART_AI_CONFIG` or `<LocalAppData>\Reddart\ai_config.json`).
     pub fn config_path() -> PathBuf {
-        if let Ok(p) = std::env::var("REDDART_AI_CONFIG") {
-            let trimmed = p.trim();
-            if !trimmed.is_empty() {
-                return PathBuf::from(trimmed);
-            }
-        }
-        let home = std::env::var("USERPROFILE")
-            .or_else(|_| std::env::var("HOME"))
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| std::env::temp_dir());
-        home.join(".reddart").join("ai_config.json")
+        rd_core::paths::ai_config_path()
     }
 
     pub fn load_default() -> Self {
-        Self::load_from(&Self::config_path()).unwrap_or_default()
+        let primary = Self::config_path();
+        if primary.exists() {
+            return Self::load_from(&primary).unwrap_or_default();
+        }
+        if let Some(legacy) = rd_core::paths::legacy_user_dir() {
+            let legacy_cfg = legacy.join("ai_config.json");
+            if legacy_cfg.exists() {
+                return Self::load_from(&legacy_cfg).unwrap_or_default();
+            }
+        }
+        Self::default()
     }
 
     pub fn load_from(path: &Path) -> Option<Self> {

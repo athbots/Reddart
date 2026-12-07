@@ -93,7 +93,9 @@ fn print_help() {
 }
 
 fn handle_probe(path_str: &str) -> Result<()> {
-    let path = Path::new(path_str);
+    let resolved =
+        rd_core::paths::resolve_asset_path(path_str).unwrap_or_else(|| PathBuf::from(path_str));
+    let path = resolved.as_path();
     if !path.exists() {
         eprintln!("Error: media file does not exist: {}", path_str);
         std::process::exit(1);

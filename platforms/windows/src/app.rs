@@ -214,7 +214,9 @@ impl EditorData {
         let default_save_path = if cfg!(test) {
             std::env::temp_dir().join(format!("test_reddart_{}.reddart", rd_core::ClipId::new().0))
         } else {
-            PathBuf::from("Untitled_Project.reddart")
+            let projects_dir = rd_core::paths::default_projects_dir();
+            let _ = std::fs::create_dir_all(&projects_dir);
+            projects_dir.join("Untitled_Project.reddart")
         };
         let mut journal = rd_core::ProjectJournal::open_or_create(&default_save_path).ok();
         let mut wal_msg = None;
@@ -229,30 +231,16 @@ impl EditorData {
         }
 
         let mut decoders = HashMap::new();
-        let demo_path = [
-            PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4"),
-            PathBuf::from("Reddart_Master_Demo.mp4"),
-            PathBuf::from("samples/Reddart_Master_Demo.mp4"),
-        ]
-        .into_iter()
-        .find(|p| p.exists())
-        .or_else(|| {
-            std::env::current_exe().ok().and_then(|exe| {
-                exe.parent().and_then(|dir| {
-                    let p1 = dir.join("Reddart_Master_Demo.mp4");
-                    if p1.exists() {
-                        Some(p1)
-                    } else {
-                        let p2 = dir.join("samples/Reddart_Master_Demo.mp4");
-                        if p2.exists() { Some(p2) } else { None }
-                    }
-                })
-            })
-        });
+        let demo_path = rd_core::paths::resolve_asset_path("Reddart_Master_Demo.mp4")
+            .or_else(|| rd_core::paths::resolve_asset_path("samples/Reddart_Master_Demo.mp4"))
+            .or_else(|| {
+                let p = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+                p.exists().then_some(p)
+            });
 
         if let Some(ref d_path) = demo_path {
-            let demo_str = d_path.to_string_lossy().to_string();
-            let clip = Clip::new_video(&demo_str, 0, 0, 10_000_000);
+            let demo_id = rd_core::paths::to_portable_asset_id(d_path);
+            let clip = Clip::new_video(&demo_id, 0, 0, 10_000_000);
             if let Some(track) = project
                 .timeline
                 .tracks_mut()
@@ -374,13 +362,9 @@ impl EditorData {
         }
     }
 
-    /// Resolve marker file `~/.reddart/.welcomed_v2` tracking first-run commercial onboarding.
+    /// Resolve marker file `<LocalAppData>\Reddart\.welcomed_v2` tracking first-run commercial onboarding.
     pub fn onboarding_marker_path() -> PathBuf {
-        let home = std::env::var("USERPROFILE")
-            .or_else(|_| std::env::var("HOME"))
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| std::env::temp_dir());
-        home.join(".reddart").join(".welcomed_v2")
+        rd_core::paths::user_data_dir().join(".welcomed_v2")
     }
 
     /// Persist dismissal of first-run commercial onboarding modal.
@@ -411,7 +395,7 @@ impl EditorData {
             let media_paths: Vec<String> = if !self.media_files.is_empty() {
                 self.media_files
                     .iter()
-                    .map(|p| p.to_string_lossy().to_string())
+                    .map(rd_core::paths::to_portable_asset_id)
                     .collect()
             } else {
                 (1..=t.slots.len())
@@ -432,8 +416,10 @@ impl EditorData {
                     let res_h = new_project.resolution.height;
                     let total_clips = new_project.timeline.total_clip_count();
 
-                    let save_path =
-                        PathBuf::from(format!("{}.reddart", new_project.name.replace(' ', "_")));
+                    let projects_dir = rd_core::paths::default_projects_dir();
+                    let _ = std::fs::create_dir_all(&projects_dir);
+                    let save_path = projects_dir
+                        .join(format!("{}.reddart", new_project.name.replace(' ', "_")));
                     self.journal = rd_core::ProjectJournal::open_or_create(&save_path).ok();
                     self.last_save_path = Some(save_path);
 
@@ -1660,7 +1646,10 @@ impl ApplicationHandler for ReddartApp {
         } else {
             let mut ed = EditorData::new();
             let suppress = std::env::var("REDDART_NO_WELCOME").is_ok();
-            if !suppress && !EditorData::onboarding_marker_path().exists() {
+            let welcomed_legacy = rd_core::paths::legacy_user_dir()
+                .map(|d| d.join(".welcomed_v2").exists())
+                .unwrap_or(false);
+            if !suppress && !welcomed_legacy && !EditorData::onboarding_marker_path().exists() {
                 ed.show_welcome_modal = true;
             }
             ed
@@ -1808,14 +1797,19 @@ fn render_frame(state: &mut AppState) {
             ".{}_autosave.reddart",
             state.editor.project.name.replace(' ', "_")
         );
-        let path = std::path::PathBuf::from(&autosave_name);
+        let projects_dir = rd_core::paths::default_projects_dir();
+        let _ = std::fs::create_dir_all(&projects_dir);
+        let path = projects_dir.join(&autosave_name);
         if let Some(ref mut j) = state.editor.journal {
             let _ = j.checkpoint(&state.editor.project, &path);
         } else {
             let _ = state.editor.project.save_atomic(&path);
         }
         state.editor.last_autosave_time = Instant::now();
-        log::debug!("Autosaved project with WAL checkpoint to {}", autosave_name);
+        log::debug!(
+            "Autosaved project with WAL checkpoint to {}",
+            path.display()
+        );
     }
 
     let output = match state.surface.get_current_texture() {
@@ -2254,8 +2248,13 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
         }
         if i.modifiers.ctrl && i.key_pressed(egui::Key::S) {
             let target = ed.last_save_path.clone().unwrap_or_else(|| {
-                PathBuf::from(format!("{}.reddart", ed.project.name.replace(' ', "_")))
+                let projects_dir = rd_core::paths::default_projects_dir();
+                let _ = std::fs::create_dir_all(&projects_dir);
+                projects_dir.join(format!("{}.reddart", ed.project.name.replace(' ', "_")))
             });
+            if let Some(parent) = target.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
             let save_res = if let Some(ref mut j) = ed.journal {
                 j.checkpoint(&ed.project, &target)
             } else {
@@ -2402,8 +2401,13 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                 ui.separator();
                 if ui.button("Save Project (Ctrl+S)").clicked() {
                     let target = ed.last_save_path.clone().unwrap_or_else(|| {
-                        PathBuf::from(format!("{}.reddart", ed.project.name.replace(' ', "_")))
+                        let projects_dir = rd_core::paths::default_projects_dir();
+                        let _ = std::fs::create_dir_all(&projects_dir);
+                        projects_dir.join(format!("{}.reddart", ed.project.name.replace(' ', "_")))
                     });
+                    if let Some(parent) = target.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
                     let save_res = if let Some(ref mut j) = ed.journal {
                         j.checkpoint(&ed.project, &target)
                     } else {
@@ -2765,7 +2769,7 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                             .pick_files()
                     {
                         for file in files {
-                            let path_str = file.to_string_lossy().to_string();
+                            let path_str = rd_core::paths::to_portable_asset_id(&file);
 
                             if ed.project.timeline.track_count() == 0 {
                                 ed.project.timeline.add_track(TrackKind::Video, "Video 1");
@@ -2825,7 +2829,8 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                                 };
                                 let item_label = format!("{} {}", badge, filename);
                                 if ui.selectable_label(false, item_label).clicked() {
-                                    add_clip_from_bin = Some(file.to_string_lossy().to_string());
+                                    add_clip_from_bin =
+                                        Some(rd_core::paths::to_portable_asset_id(file));
                                 }
                             }
                         });
@@ -6959,7 +6964,7 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                         }
                     ));
                     ui.label(format!(
-                        "• Cached Weights: {} Whisper | {} ONNX | {} GGUF Local Brain (in ~/.reddart/models)",
+                        "• Cached Weights: {} Whisper | {} ONNX | {} GGUF Local Brain (in %LocalAppData%\\Reddart\\models)",
                         ed.ai.backend_status.installed_whisper_models.len(),
                         ed.ai.backend_status.installed_onnx_models.len(),
                         ed.ai.backend_status.installed_gguf_models.len(),
@@ -7061,7 +7066,7 @@ fn build_editor_ui(ctx: &egui::Context, ed: &mut EditorData) {
                 );
                 ui.separator();
                 ui.label("• 100% Air-Gapped Guarantee: Video rendering, ONNX portrait matting, Kalman stabilization, Whisper speech alignment, WAL crash recovery, and CRDT LAN collaboration never transmit media to cloud servers.");
-                ui.label("• Windows DPAPI Secret Protection: Optional BYOK keys (Gemini, OpenAI, Anthropic) stored in ~/.reddart/ai_config.json are sealed with OS CryptProtectData bound to your Windows user profile.");
+                ui.label("• Windows DPAPI Secret Protection: Optional BYOK keys (Gemini, OpenAI, Anthropic) stored in %LocalAppData%\\Reddart\\ai_config.json are sealed with OS CryptProtectData bound to your Windows user profile.");
                 ui.label("• License: Dual Licensed MIT OR Apache-2.0. Pure-Rust runtime powered by wgpu, candle, tract-onnx, egui, and cpal.");
                 ui.add_space(8.0);
                 if studio_btn(ui, "Close", Some(egui::Color32::from_rgb(37, 99, 235)), true).clicked() {
