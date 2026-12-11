@@ -2,8 +2,8 @@
 
 **Release Tag:** `v2.0.0`  
 **Distribution Archive:** `Reddart-v2.0.0-Windows-x86_64.zip`  
-**Binary Checksum (SHA-256):** `f1f45a4f4e6dc67b1a58ac2c96b413be967842067b65310c3fa6b1a7667b3b03`  
-**Archive Checksum (SHA-256):** `f0612fa02dc91dddcbb3cfdbc065343ad9476b0636d9670d71b570b6efc80a1e`  
+**Binary Checksum (SHA-256):** `28e868145be86b8ae3c2a16e3e95f93358d9e2a9b8f60b974a4e779a91a53cdb`  
+**Archive Checksum (SHA-256):** `c6cc3af6a8eb3c29b9fcc5ac5b075804ad9e849dbc82bb1895e42582db7aed51`  
 **MSRV:** Rust 1.85.0 (2024 Edition)  
 
 ---

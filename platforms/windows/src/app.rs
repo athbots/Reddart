@@ -928,8 +928,13 @@ impl EditorData {
                             );
                         }
 
-                        let rgba_opt = if let Some(frame) = maybe_frame {
-                            frame.rgba_data.clone()
+                        let frame_opt: Option<(Vec<u8>, u32, u32)> = if let Some(frame) =
+                            maybe_frame
+                        {
+                            frame
+                                .rgba_data
+                                .clone()
+                                .map(|rgba| (rgba, frame.width, frame.height))
                         } else {
                             // Queue background async decode
                             self.async_decoder
@@ -940,7 +945,7 @@ impl EditorData {
                                 dec.decode_frame_at(source_time_us)
                                     .ok()
                                     .flatten()
-                                    .and_then(|f| f.rgba_data)
+                                    .and_then(|f| f.rgba_data.map(|rgba| (rgba, f.width, f.height)))
                             } else {
                                 match FfmpegDecoder::open(&path) {
                                     Ok(mut dec) => {
@@ -948,7 +953,9 @@ impl EditorData {
                                             .decode_frame_at(source_time_us)
                                             .ok()
                                             .flatten()
-                                            .and_then(|f| f.rgba_data);
+                                            .and_then(|f| {
+                                                f.rgba_data.map(|rgba| (rgba, f.width, f.height))
+                                            });
                                         self.decoders.insert(path.clone(), dec);
                                         f
                                     }
@@ -964,12 +971,12 @@ impl EditorData {
                             }
                         };
 
-                        if let Some(rgba) = rgba_opt {
+                        if let Some((rgba, src_w, src_h)) = frame_opt {
                             let mut layer_buf = vec![0u8; 1920 * 1080 * 4];
                             Self::resample_and_grade_frame(
                                 &rgba,
-                                1920,
-                                1080,
+                                src_w,
+                                src_h,
                                 &mut layer_buf,
                                 1920,
                                 1080,
@@ -1114,19 +1121,34 @@ impl EditorData {
         dst_h: u32,
         grade: ColorGradeSettings,
     ) {
-        if src_w == dst_w && src_h == dst_h {
+        if src_w == 0 || src_h == 0 || dst_w == 0 || dst_h == 0 || src.is_empty() || dst.is_empty()
+        {
+            dst.fill(12);
+            return;
+        }
+        let expected_src = (src_w as usize)
+            .saturating_mul(src_h as usize)
+            .saturating_mul(4);
+        let expected_dst = (dst_w as usize)
+            .saturating_mul(dst_h as usize)
+            .saturating_mul(4);
+        if src_w == dst_w
+            && src_h == dst_h
+            && src.len() == expected_src
+            && dst.len() == expected_dst
+        {
             dst.copy_from_slice(src);
         } else {
             let src_aspect = src_w as f32 / src_h as f32;
             let dst_aspect = dst_w as f32 / dst_h as f32;
             let (target_w, target_h, offset_x, offset_y) = if src_aspect > dst_aspect {
-                let tw = dst_w;
-                let th = (dst_w as f32 / src_aspect).round() as u32;
+                let tw = dst_w.max(1);
+                let th = (dst_w as f32 / src_aspect).round().max(1.0) as u32;
                 let oy = (dst_h.saturating_sub(th)) / 2;
                 (tw, th, 0u32, oy)
             } else {
-                let th = dst_h;
-                let tw = (dst_h as f32 * src_aspect).round() as u32;
+                let th = dst_h.max(1);
+                let tw = (dst_h as f32 * src_aspect).round().max(1.0) as u32;
                 let ox = (dst_w.saturating_sub(tw)) / 2;
                 (tw, th, ox, 0u32)
             };
@@ -1135,18 +1157,22 @@ impl EditorData {
             dst.fill(12);
 
             for y in 0..target_h {
-                let sy = ((y as u64 * src_h as u64) / target_h as u64) as u32;
-                let src_row = (sy * src_w * 4) as usize;
+                let sy = ((y as u64 * src_h as u64) / target_h as u64).min(src_h as u64 - 1) as u32;
+                let src_row = (sy as usize)
+                    .saturating_mul(src_w as usize)
+                    .saturating_mul(4);
                 let dst_y = offset_y + y;
                 if dst_y >= dst_h {
                     break;
                 }
-                let dst_row = ((dst_y * dst_w + offset_x) * 4) as usize;
+                let dst_row = ((dst_y as usize).saturating_mul(dst_w as usize) + offset_x as usize)
+                    .saturating_mul(4);
 
                 for x in 0..target_w {
-                    let sx = ((x as u64 * src_w as u64) / target_w as u64) as u32;
-                    let src_idx = src_row + (sx * 4) as usize;
-                    let dst_idx = dst_row + (x * 4) as usize;
+                    let sx =
+                        ((x as u64 * src_w as u64) / target_w as u64).min(src_w as u64 - 1) as u32;
+                    let src_idx = src_row.saturating_add((sx as usize).saturating_mul(4));
+                    let dst_idx = dst_row.saturating_add((x as usize).saturating_mul(4));
                     if src_idx + 4 <= src.len() && dst_idx + 4 <= dst.len() {
                         dst[dst_idx..dst_idx + 4].copy_from_slice(&src[src_idx..src_idx + 4]);
                     }
@@ -1285,7 +1311,7 @@ impl EditorData {
         ];
 
         let top_h = (height * 3) / 4;
-        let bar_w = width / 7;
+        let bar_w = (width / 7).max(1);
 
         for y in 0..height {
             let is_top = y < top_h;
@@ -1307,7 +1333,7 @@ impl EditorData {
         }
 
         // Subdued crossline scan indicator
-        let scan_x = ((time_us / 25_000) % width as i64) as u32;
+        let scan_x = (time_us / 25_000).rem_euclid(width.max(1) as i64) as u32;
         for y in 0..height {
             let pixel_idx = ((y * width + scan_x) * 4) as usize;
             if pixel_idx + 4 <= dst.len() {
@@ -7454,5 +7480,49 @@ mod tests {
             println!("Headless GPU unavailable on test runner; verifying CPU reference fallback");
             assert!(!ed.gpu_preview_active);
         }
+    }
+
+    #[test]
+    fn test_resample_and_grade_non_1080p_and_mismatched_dimensions_never_panic() {
+        // Portrait phone / screen-recording dimensions (exact trigger for 0xc0000409 crash when passed as 1920x1080)
+        let src_w = 772u32;
+        let src_h = 1346u32;
+        let src = vec![200u8; (src_w * src_h * 4) as usize];
+        let mut dst = vec![0u8; 1920 * 1080 * 4];
+
+        EditorData::resample_and_grade_frame(
+            &src,
+            src_w,
+            src_h,
+            &mut dst,
+            1920,
+            1080,
+            ColorGradeSettings::default(),
+        );
+        // Letterboxed center pixel must contain graded source color rather than dark pillarbox border
+        let center = (540 * 1920 + 960) * 4;
+        assert_eq!(dst[center], 200);
+        // Far-left pillarbox column must be graphite border [12, 12, 12, 12]
+        assert_eq!(dst[0], 12);
+
+        // Even mismatched slice lengths or zero dimensions must safely avoid panicking
+        EditorData::resample_and_grade_frame(
+            &src[..1024],
+            1920,
+            1080,
+            &mut dst,
+            1920,
+            1080,
+            ColorGradeSettings::default(),
+        );
+        EditorData::resample_and_grade_frame(
+            &[],
+            0,
+            0,
+            &mut dst,
+            1920,
+            1080,
+            ColorGradeSettings::default(),
+        );
     }
 }
