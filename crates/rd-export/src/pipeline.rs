@@ -487,7 +487,22 @@ pub fn resample_and_grade_frame(
     dst_h: u32,
     grade: ColorGradeSettings,
 ) {
-    if src_w == dst_w && src_h == dst_h {
+    if src_w == 0 || src_h == 0 || dst_w == 0 || dst_h == 0 || src.is_empty() || dst.is_empty() {
+        for pixel in dst.chunks_exact_mut(4) {
+            pixel[0] = 10;
+            pixel[1] = 12;
+            pixel[2] = 16;
+            pixel[3] = 255;
+        }
+        return;
+    }
+    let expected_src = (src_w as usize)
+        .saturating_mul(src_h as usize)
+        .saturating_mul(4);
+    let expected_dst = (dst_w as usize)
+        .saturating_mul(dst_h as usize)
+        .saturating_mul(4);
+    if src_w == dst_w && src_h == dst_h && src.len() == expected_src && dst.len() == expected_dst {
         dst.copy_from_slice(src);
     } else {
         let src_aspect = src_w as f32 / src_h as f32;
