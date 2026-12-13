@@ -46,7 +46,7 @@ fn test_async_decoder_unsupported_or_missing_media_handles_cleanly() {
 fn test_async_decoder_generational_cancellation() {
     let service = AsyncDecoderService::new(16);
     let clip_id = ClipId::new();
-    let dummy_path = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+    let dummy_path = PathBuf::from("ready_to_use/demos/Reddart_Master_Demo.mp4");
 
     // Queue request in gen 1
     let gen1 = service.current_generation();

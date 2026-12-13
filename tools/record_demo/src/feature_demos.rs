@@ -16,7 +16,7 @@ pub struct FeatureSpec {
     pub audio_freq_base: f32,
 }
 
-pub const FEATURE_SPECS: [FeatureSpec; 15] = [
+pub const FEATURE_SPECS: [FeatureSpec; 16] = [
     FeatureSpec {
         id: 1,
         filename: "01_MultiTrack_NLE_Timeline_And_Tools.mp4",
@@ -152,6 +152,15 @@ pub const FEATURE_SPECS: [FeatureSpec; 15] = [
         active_tab: 0,
         audio_freq_base: 659.25,
     },
+    FeatureSpec {
+        id: 16,
+        filename: "16_MSIX_Sandbox_And_MultiRes_Pipeline.mp4",
+        title: "MSIX WINDOWSAPPS SANDBOX & MULTI-RES PORTRAIT/4K PIPELINE",
+        subtitle: "Relative bin\\ffmpeg | %LocalAppData%\\Reddart | Portable IDs | 772x1346/4K Fit",
+        crate_ref: "rd-core::paths + platforms/windows/src/app.rs + AppxManifest.xml",
+        active_tab: 6,
+        audio_freq_base: 698.46,
+    },
 ];
 
 pub fn generate_all_feature_demos(
@@ -179,8 +188,10 @@ pub fn generate_all_feature_demos(
             f1, f2, f3, duration
         );
         println!(
-            "Rendering feature demo [{} / 15]: {}",
-            spec.id, spec.filename
+            "Rendering feature demo [{} / {}]: {}",
+            spec.id,
+            FEATURE_SPECS.len(),
+            spec.filename
         );
         encode_mp4_with_audio(
             ffmpeg_exe,
@@ -200,7 +211,7 @@ pub fn generate_all_feature_demos(
 }
 
 fn render_feature_frame(fb: &mut Framebuffer, spec: FeatureSpec, t: f32) {
-    let badge = format!("FEATURE {:02}/15", spec.id);
+    let badge = format!("FEATURE {:02}/{}", spec.id, FEATURE_SPECS.len());
     draw_studio_header(fb, spec.active_tab, &badge, t + 1.2);
 
     let extra_status = match spec.id {
@@ -320,6 +331,7 @@ fn render_feature_frame(fb: &mut Framebuffer, spec: FeatureSpec, t: f32) {
         13 => draw_prores_dnxhr_mastering_feature(fb, sx, sy, sw, sh, t),
         14 => draw_crdt_live_sync_feature(fb, sx, sy, sw, sh, t),
         15 => draw_wal_cli_feature(fb, sx, sy, sw, sh, t),
+        16 => draw_msix_multires_feature(fb, sx, sy, sw, sh, t),
         _ => {}
     }
 
@@ -1197,4 +1209,63 @@ fn draw_wal_cli_feature(fb: &mut Framebuffer, sx: usize, sy: usize, sw: usize, s
             fb.draw_text(sx + 32, sy + 80 + i * 48, txt, 1, col.0, col.1, col.2);
         }
     }
+}
+
+fn draw_msix_multires_feature(
+    fb: &mut Framebuffer,
+    sx: usize,
+    sy: usize,
+    sw: usize,
+    sh: usize,
+    t: f32,
+) {
+    fb.fill_rect(sx, sy, sw, sh, 12, 16, 24, 255);
+    fb.draw_rect_outline(sx, sy, sw, sh, 1, 0, 229, 255);
+    fb.draw_badge(
+        sx + 20,
+        sy + 16,
+        "MSIX WINDOWSAPPS PORTABILITY + ARBITRARY RESOLUTION LETTERBOX",
+        (16, 40, 56),
+        (0, 229, 255),
+    );
+    let checks = [
+        (
+            "1. Binary Lookup: current_exe()/bin/ffmpeg.exe + ffprobe.exe (PATH=\"\" Verified)",
+            t > 0.4,
+            (16, 185, 129),
+        ),
+        (
+            "2. AppData Redirect: %LocalAppData%\\Reddart (Zero writes inside read-only WindowsApps)",
+            t > 1.6,
+            (16, 185, 129),
+        ),
+        (
+            "3. Portable .reddart IDs: samples/footage/shot_01.mp4 across v2.0.0 -> v2.0.1 upgrades",
+            t > 2.8,
+            (0, 229, 255),
+        ),
+        (
+            "4. Multi-Res Monitor Pipeline: Portrait 772x1346 & 4K auto-fit cleanly to 1920x1080",
+            t > 4.0,
+            (245, 158, 11),
+        ),
+        (
+            "MSIX AppxManifest + QSV/NVENC Hardware Export: 100% Verified Ready",
+            t > 5.4,
+            (52, 211, 153),
+        ),
+    ];
+    for (i, (txt, show, col)) in checks.iter().enumerate() {
+        if *show {
+            fb.draw_text(sx + 28, sy + 84 + i * 52, txt, 1, col.0, col.1, col.2);
+        }
+    }
+
+    // Mini portrait 9:16 + 16:9 letterbox aspect-fit preview card on bottom-right
+    let card_x = sx + sw - 280;
+    let card_y = sy + sh - 160;
+    fb.fill_rect(card_x, card_y, 256, 144, 18, 20, 28, 255);
+    fb.draw_rect_outline(card_x, card_y, 256, 144, 1, 70, 82, 104);
+    fb.fill_rect(card_x + 86, card_y + 8, 84, 128, 37, 99, 235, 255);
+    fb.draw_text(card_x + 92, card_y + 66, "772x1346", 1, 255, 255, 255);
 }

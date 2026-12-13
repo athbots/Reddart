@@ -104,7 +104,7 @@ $SamplesSrc = Join-Path $RootDir "ready_to_use\windows\samples"
 if (Test-Path $SamplesSrc) {
     Copy-Item $SamplesSrc (Join-Path $StagingDir "samples") -Recurse -Force
 }
-$MasterDemo = Join-Path $RootDir "ready_to_use\windows\Reddart_Master_Demo.mp4"
+$MasterDemo = Join-Path $RootDir "ready_to_use\demos\Reddart_Master_Demo.mp4"
 if (Test-Path $MasterDemo) {
     Copy-Item $MasterDemo (Join-Path $StagingDir "Reddart_Master_Demo.mp4") -Force
 }

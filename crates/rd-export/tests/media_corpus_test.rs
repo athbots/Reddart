@@ -16,9 +16,9 @@ use std::path::PathBuf;
 #[test]
 fn test_corpus_probe_repository_real_media() {
     let candidate_files = [
-        "ready_to_use/Reddart_Master_Showcase.mp4",
-        "ready_to_use/windows/Reddart_Controlled_Walkthrough.mp4",
-        "ready_to_use/windows/Reddart_Master_Demo.mp4",
+        "ready_to_use/demos/Reddart_Master_Showcase.mp4",
+        "ready_to_use/demos/Reddart_Controlled_Walkthrough.mp4",
+        "ready_to_use/demos/Reddart_Master_Demo.mp4",
     ];
 
     let mut probed_count = 0;

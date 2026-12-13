@@ -44,7 +44,7 @@ Source: "..\ready_to_use\windows\Reddart.exe"; DestDir: "{app}"; Flags: ignoreve
 Source: "..\ready_to_use\windows\README_WINDOWS.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\ready_to_use\windows\README_QUICKSTART.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\ready_to_use\windows\VERSION.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\ready_to_use\windows\Reddart_Master_Demo.mp4"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\ready_to_use\demos\Reddart_Master_Demo.mp4"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\ready_to_use\windows\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\EULA.txt"; DestDir: "{app}"; Flags: ignoreversion

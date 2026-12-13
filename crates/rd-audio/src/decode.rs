@@ -65,7 +65,7 @@ mod tests {
 
     #[test]
     fn test_extract_audio_from_demo() {
-        let demo = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+        let demo = PathBuf::from("ready_to_use/demos/Reddart_Master_Demo.mp4");
         if !demo.exists() {
             return;
         }

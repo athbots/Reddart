@@ -43,7 +43,7 @@ fn locate_sample_media() -> PathBuf {
     let root = find_repo_root();
     let candidates = [
         root.join("ready_to_use")
-            .join("windows")
+            .join("demos")
             .join("Reddart_Master_Demo.mp4"),
         root.join("ready_to_use")
             .join("windows")
