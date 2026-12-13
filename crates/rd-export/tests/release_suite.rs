@@ -205,7 +205,7 @@ fn test_release_export_and_probe_pipeline() {
     let a_id = project.timeline.add_track(TrackKind::Audio, "Audio");
 
     // Check if demo file is available for real media testing
-    let demo_path = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+    let demo_path = PathBuf::from("ready_to_use/demos/Reddart_Master_Demo.mp4");
     let media_path = if demo_path.exists() {
         demo_path.to_str().unwrap().to_string()
     } else {

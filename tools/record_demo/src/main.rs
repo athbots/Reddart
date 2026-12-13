@@ -1,13 +1,13 @@
-//! Reddart v2.0.0 Master Demo & Per-Feature Showcase Video Generator
+//! Reddart v2.0.0 Master Demo & Per-Feature Showcase Video Generator (Consolidated)
 //!
-//! Generates:
-//! 1. Upgraded v2.0.0 Master Walkthrough & Flagship Demos:
-//!    - `ready_to_use/Reddart_Master_Showcase.mp4` (1080p60, 32s)
-//!    - `ready_to_use/windows/Reddart_Master_Demo.mp4` (1080p60, 32s)
-//!    - `ready_to_use/windows/Reddart_Controlled_Walkthrough.mp4` (1080p60, 32s)
-//!    - `ready_to_use/windows/Reddart_Windows_Demo.mp4` (1080p60, 24s)
-//! 2. Dedicated Feature Videos (`ready_to_use/feature_demos/*.mp4`) for all 15 unique capabilities,
-//!    plus `ready_to_use/feature_demos/README.md` catalog.
+//! Generates all demonstration and feature showcase videos into ONE consolidated folder (`ready_to_use/demos/`):
+//! 1. Flagship Master & Studio Walkthroughs:
+//!    - `ready_to_use/demos/Reddart_Master_Showcase.mp4` (1080p60, 32s)
+//!    - `ready_to_use/demos/Reddart_Master_Demo.mp4` (1080p60, 32s)
+//!    - `ready_to_use/demos/Reddart_Controlled_Walkthrough.mp4` (1080p60, 32s)
+//!    - `ready_to_use/demos/Reddart_Windows_Demo.mp4` (1080p60, 24s)
+//! 2. Dedicated Feature Videos (`ready_to_use/demos/01..16_*.mp4`) for all 16 unique capabilities,
+//!    plus `ready_to_use/demos/README.md` catalog.
 
 #![allow(
     clippy::too_many_arguments,
@@ -431,8 +431,16 @@ fn write_feature_catalog(
     items: &[(feature_demos::FeatureSpec, f64)],
 ) -> anyhow::Result<()> {
     let mut md = String::from(
-        "# Reddart v2.0.0 Feature Showcase Video Library\n\n\
-Every meaningful feature in Reddart v2.0.0 Commercial AI Edition has an updated high-definition (1920x1080 H.264 + 48 kHz Stereo AAC) demonstration video in this directory, generated deterministically by `cargo run --release -p record-demo`.\n\n\
+        "# Reddart v2.0.0 Consolidated Demo & Feature Video Library\n\n\
+All Reddart v2.0.0 showcase, walkthrough, and feature demonstration videos are consolidated in this single directory (`ready_to_use/demos/`), generated deterministically by `cargo run --release -p record-demo`.\n\n\
+## Flagship Walkthroughs & Studio Demos\n\n\
+| Video | Format | Description |\n\
+|---|---|---|\n\
+| [Reddart_Master_Showcase.mp4](Reddart_Master_Showcase.mp4) | 1920x1080 @ 60 fps (32s) | Complete end-to-end Commercial AI Studio flagship showcase |\n\
+| [Reddart_Master_Demo.mp4](Reddart_Master_Demo.mp4) | 1920x1080 @ 60 fps (32s) | Bundled studio sample media & workspace walkthrough |\n\
+| [Reddart_Controlled_Walkthrough.mp4](Reddart_Controlled_Walkthrough.mp4) | 1920x1080 @ 60 fps (32s) | Interactive UI cursor walkthrough across Edit, Color, AI, Live Sync & Deliver |\n\
+| [Reddart_Windows_Demo.mp4](Reddart_Windows_Demo.mp4) | 1920x1080 @ 60 fps (24s) | Condensed Windows Desktop highlight reel |\n\n\
+## Unique Feature Demonstrations (16 Videos)\n\n\
 | # | Feature Demo Video | Size | Feature Summary | Source Modules |\n\
 |---|---|---|---|---|\n",
     );
@@ -458,17 +466,20 @@ fn main() -> anyhow::Result<()> {
     let ffmpeg = find_ffmpeg();
     println!("Using FFmpeg: {}", ffmpeg);
 
+    let demos_dir = Path::new("ready_to_use/demos");
+    std::fs::create_dir_all(demos_dir)?;
+
     if !features_only && only_filter.is_none() {
-        let showcase_path = Path::new("ready_to_use/Reddart_Master_Showcase.mp4");
-        let master_demo_path = Path::new("ready_to_use/windows/Reddart_Master_Demo.mp4");
-        let walkthrough_path = Path::new("ready_to_use/windows/Reddart_Controlled_Walkthrough.mp4");
-        let win_demo_path = Path::new("ready_to_use/windows/Reddart_Windows_Demo.mp4");
+        let showcase_path = demos_dir.join("Reddart_Master_Showcase.mp4");
+        let master_demo_path = demos_dir.join("Reddart_Master_Demo.mp4");
+        let walkthrough_path = demos_dir.join("Reddart_Controlled_Walkthrough.mp4");
+        let win_demo_path = demos_dir.join("Reddart_Windows_Demo.mp4");
 
         let audio_master = "aevalsrc=0.04*sin(2*PI*130.81*t)*exp(-0.3*mod(t\\,2))+0.03*sin(2*PI*261.63*t)+0.025*sin(2*PI*392.00*t)+0.02*sin(2*PI*523.25*t):s=48000:d=32.0";
         println!("Rendering upgraded v2.0.0 Master Walkthrough (1080p60, 32.0s)...");
         encode_mp4_with_audio(
             &ffmpeg,
-            showcase_path,
+            &showcase_path,
             60,
             32.0,
             21,
@@ -477,14 +488,14 @@ fn main() -> anyhow::Result<()> {
                 render_master_walkthrough_frame(fb, t);
             },
         )?;
-        std::fs::copy(showcase_path, master_demo_path)?;
-        std::fs::copy(showcase_path, walkthrough_path)?;
+        std::fs::copy(&showcase_path, &master_demo_path)?;
+        std::fs::copy(&showcase_path, &walkthrough_path)?;
 
         let audio_win = "aevalsrc=0.04*sin(2*PI*146.83*t)*exp(-0.25*mod(t\\,2))+0.03*sin(2*PI*293.66*t)+0.025*sin(2*PI*440.00*t):s=48000:d=24.0";
         println!("Rendering upgraded v2.0.0 Windows Studio Demo (1080p60, 24.0s)...");
         encode_mp4_with_audio(
             &ffmpeg,
-            win_demo_path,
+            &win_demo_path,
             60,
             24.0,
             21,
@@ -506,13 +517,12 @@ fn main() -> anyhow::Result<()> {
     }
 
     if !master_only {
-        let dir = Path::new("ready_to_use/feature_demos");
-        let generated = generate_all_feature_demos(&ffmpeg, dir, only_filter)?;
+        let generated = generate_all_feature_demos(&ffmpeg, demos_dir, only_filter)?;
         if only_filter.is_none() && generated.len() == FEATURE_SPECS.len() {
-            write_feature_catalog(dir, &generated)?;
+            write_feature_catalog(demos_dir, &generated)?;
         }
     }
 
-    println!("All Reddart v2.0.0 demo & feature videos generated successfully!");
+    println!("All Reddart v2.0.0 consolidated demos written to ready_to_use/demos/!");
     Ok(())
 }

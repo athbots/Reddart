@@ -327,9 +327,13 @@ pub fn resolve_asset_path(raw_path: &str) -> Option<PathBuf> {
     search_roots.extend([
         PathBuf::from("samples"),
         PathBuf::from("../samples"),
+        PathBuf::from("ready_to_use/demos"),
         PathBuf::from("ready_to_use/windows/samples"),
         PathBuf::from("ready_to_use/windows"),
         PathBuf::from("ready_to_use"),
+        PathBuf::from("../ready_to_use/demos"),
+        PathBuf::from("../../ready_to_use/demos"),
+        PathBuf::from("../../../ready_to_use/demos"),
         PathBuf::from("../ready_to_use/windows/samples"),
         PathBuf::from("../../ready_to_use/windows/samples"),
         PathBuf::from("../../../ready_to_use/windows/samples"),

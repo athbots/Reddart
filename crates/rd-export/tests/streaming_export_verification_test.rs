@@ -170,7 +170,7 @@ fn require_or_skip_ffmpeg(test_name: &str) -> bool {
 fn locate_sample_media() -> (PathBuf, PathBuf) {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let workspace_root = manifest_dir.parent().unwrap().parent().unwrap();
-    let video_path = workspace_root.join("ready_to_use/windows/Reddart_Master_Demo.mp4");
+    let video_path = workspace_root.join("ready_to_use/demos/Reddart_Master_Demo.mp4");
     let audio_path = workspace_root.join("ready_to_use/windows/samples/audio/soundtrack.wav");
 
     // Fallback to sample shots if Master Demo is absent

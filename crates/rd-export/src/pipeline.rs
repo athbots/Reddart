@@ -2088,7 +2088,7 @@ mod tests {
 
     #[test]
     fn test_render_project_to_file_and_ffprobe() {
-        let demo_path = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+        let demo_path = PathBuf::from("ready_to_use/demos/Reddart_Master_Demo.mp4");
         if !demo_path.exists() {
             eprintln!("Demo video not found, skipping integration test");
             return;
@@ -2137,7 +2137,7 @@ mod tests {
 
     #[test]
     fn test_render_project_with_keyframes_mask_and_speed() {
-        let demo_path = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+        let demo_path = PathBuf::from("ready_to_use/demos/Reddart_Master_Demo.mp4");
         if !demo_path.exists() {
             eprintln!("Demo video not found, skipping integration test");
             return;

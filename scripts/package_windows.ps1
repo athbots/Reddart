@@ -110,8 +110,8 @@ function Stage-DistributionPackage ($StagingPath, $BinaryPath = $TargetRelease) 
         Copy-Item -Path $SamplesSource -Destination $StagingPath -Recurse -Force
     }
 
-    if (Test-Path (Join-Path $RootDir "ready_to_use\windows\Reddart_Master_Demo.mp4")) {
-        Copy-Item (Join-Path $RootDir "ready_to_use\windows\Reddart_Master_Demo.mp4") -Destination (Join-Path $StagingPath "Reddart_Master_Demo.mp4") -Force
+    if (Test-Path (Join-Path $RootDir "ready_to_use\demos\Reddart_Master_Demo.mp4")) {
+        Copy-Item (Join-Path $RootDir "ready_to_use\demos\Reddart_Master_Demo.mp4") -Destination (Join-Path $StagingPath "Reddart_Master_Demo.mp4") -Force
     }
 
     # Normalize file timestamps for reproducible archive generation

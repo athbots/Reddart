@@ -234,7 +234,7 @@ impl EditorData {
         let demo_path = rd_core::paths::resolve_asset_path("Reddart_Master_Demo.mp4")
             .or_else(|| rd_core::paths::resolve_asset_path("samples/Reddart_Master_Demo.mp4"))
             .or_else(|| {
-                let p = PathBuf::from("ready_to_use/windows/Reddart_Master_Demo.mp4");
+                let p = PathBuf::from("ready_to_use/demos/Reddart_Master_Demo.mp4");
                 p.exists().then_some(p)
             });
 
